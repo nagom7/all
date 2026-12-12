@@ -852,32 +852,43 @@
     // ----------------------------------------------------
     // ★ 6. 브라우저 및 모바일 뒤로가기(Back) 모달 연동 스택 관리 ★
     // ----------------------------------------------------
-    let modalHistoryStack = [];
+let modalHistoryStack = [];
 
-    function openAppModal(id) {
-      const modal = document.getElementById(id);
-      if (!modal) return;
-      modal.classList.add('active');
-      history.pushState({ modalOpenId: id }, '');
-      modalHistoryStack.push(id);
+function openAppModal(id) {
+  const modal = document.getElementById(id);
+  if (!modal) return;
+  
+  // 중복 스택 방지
+  const existIdx = modalHistoryStack.indexOf(id);
+  if (existIdx !== -1) {
+    modalHistoryStack.splice(existIdx, 1);
+  }
+  
+  modalHistoryStack.push(id);
+  // 열린 모달 순서대로 z-index를 높여 이전 모달 위에 깔끔하게 표시
+  modal.style.zIndex = 1000 + (modalHistoryStack.length * 20);
+  modal.classList.add('active');
+  
+  history.pushState({ modalOpenId: id }, '');
+}
+
+function closeAppModal(id, fromPopstate = false) {
+  const modal = document.getElementById(id);
+  if (modal) {
+    modal.classList.remove('active');
+    modal.style.zIndex = '';
+  }
+  if (id === 'productDetailModal') stopAllVideosCompletely();
+  if (chatPollTimer) clearInterval(chatPollTimer);
+
+  const idx = modalHistoryStack.lastIndexOf(id);
+  if (idx !== -1) {
+    modalHistoryStack.splice(idx, 1);
+    if (!fromPopstate && history.state && history.state.modalOpenId) {
+      history.back();
     }
-
-    function closeAppModal(id, fromPopstate = false) {
-      const modal = document.getElementById(id);
-      if (modal) modal.classList.remove('active');
-      if (id === 'productDetailModal') {
-        stopAllVideosCompletely();
-      }
-      if (chatPollTimer) clearInterval(chatPollTimer);
-
-      const idx = modalHistoryStack.lastIndexOf(id);
-      if (idx !== -1) {
-        modalHistoryStack.splice(idx, 1);
-        if (!fromPopstate && history.state && history.state.modalOpenId) {
-          history.back();
-        }
-      }
-    }
+  }
+}
 
     window.addEventListener('popstate', (e) => {
       if (modalHistoryStack.length > 0) {
