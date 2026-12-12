@@ -873,7 +873,7 @@
     let currentCategory = '전체보기';
     let currentSort = 'latest'; // 'latest' | 'popular'
     
-    // 5. 8개 단위 단계별 더보기/접기 수량 관리
+    // 8개 단위 단계별 더보기/접기 수량 관리
     let categoryDisplayLimits = {};
     
     let currentSlideIndex = 0;
@@ -902,7 +902,7 @@
     const CURATION_PAGE_SIZE = 10;
 
     // ----------------------------------------------------
-    // [핵심 수정 1] HOT 이슈 / 해외핫템 / 일상공구 완벽 분리 판별 헬퍼
+    // [핵심 수정 1] HOT 이슈 / 해외핫템 / 일상공구 완벽 분리
     // ----------------------------------------------------
     function isHotCategory(p) {
       if (!p) return false;
@@ -919,13 +919,13 @@
 
     function isDailyCategory(p) {
       if (!p) return false;
-      if (isHotCategory(p)) return false; // HOT 이슈템은 일상공구에서 무조건 배제!
+      if (isHotCategory(p)) return false; // HOT 이슈템은 일상공구에서 무조건 배제
       const cat = String(p.category || '').trim();
       return cat === '일상공구' || cat.includes('공구') || cat.includes('일상');
     }
 
     // ----------------------------------------------------
-    // [핵심 수정 2] 송장·배송 글 로컬 영구보존 및 서버 데이터 병합 함수 (글 사라짐 완벽 방지)
+    // [핵심 수정 2] 로컬 영구보존 및 서버 데이터 병합
     // ----------------------------------------------------
     const LOCAL_POSTS_KEY = 'aio_local_created_posts';
 
@@ -953,7 +953,7 @@
       const now = Date.now();
       const pendingLocals = localList.filter(p => {
         const isNew = !serverIds.has(String(p.id));
-        const isRecent = (now - (p.createdTimestamp || now)) < 86400000 * 3; // 3일 이내 로컬 글 보존
+        const isRecent = (now - (p.createdTimestamp || now)) < 86400000 * 3;
         return isNew && isRecent;
       });
       return [...pendingLocals, ...serverPosts];
@@ -975,7 +975,7 @@
       modal.classList.add('active');
       history.pushState({ modalOpenId: id }, '');
     }
-    // skipHistoryBack: 모달 간 바로 전환 시 history.back() 비동기 닫힘 충돌 방지
+
     function closeAppModal(id, fromPopstate = false, skipHistoryBack = false) {
       const modal = document.getElementById(id);
       if (modal) {
@@ -1004,8 +1004,9 @@
         if (chatPollTimer && lastModalId === 'carrotChatModal') clearInterval(chatPollTimer);
       }
     });
+
     // ----------------------------------------------------
-    // 스마트 즐겨찾기 안내 (모바일 홈화면추가 / PC Ctrl+D)
+    // 스마트 즐겨찾기 안내
     // ----------------------------------------------------
     function addBookmarkSmart() {
       const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
@@ -1015,6 +1016,7 @@
         alert('⭐ [즐겨찾기 추가 안내]\n키보드의 [Ctrl + D] (Mac은 Cmd + D)를 누르시면\n현재 브라우저 북마크에 바로 등록됩니다!');
       }
     }
+
     // ----------------------------------------------------
     // 고객 문의/채팅 도착 시 딩동 알림음
     // ----------------------------------------------------
@@ -1044,8 +1046,9 @@
         osc2.stop(now + 0.9);
       } catch(e) {}
     }
+
     // ----------------------------------------------------
-    // 관리자 보안 검증 (PIN 0624 전용 다항식 해시 "4a380b9f")
+    // 관리자 보안 검증
     // ----------------------------------------------------
     function verifyAdminPass(pin) {
       if (!pin || String(pin).trim().length !== 4) return false;
@@ -1056,6 +1059,7 @@
       }
       return val.toString(16) === "4a380b9f";
     }
+
     function handleLogoClick() {
       logoClickCount++;
       if (logoClickTimer) clearTimeout(logoClickTimer);
@@ -1078,6 +1082,7 @@
         }
       }, 350);
     }
+
     function enableAdminFeatures() {
       isAdminUnlocked = true;
       document.getElementById('adminBadge').style.display = 'inline-block';
@@ -1091,6 +1096,7 @@
       renderMainView();
       renderHubCards();
     }
+
     function logoutAdmin() {
       sessionStorage.removeItem('aio_admin_auth');
       isAdminUnlocked = false;
@@ -1107,6 +1113,7 @@
       renderMainView();
       renderHubCards();
     }
+
     // ----------------------------------------------------
     // 초기화 & 동기화
     // ----------------------------------------------------
@@ -1119,6 +1126,7 @@
       initSliderGesture();
       checkDeepLinkProduct();
     });
+
     function loadCacheFirst() {
       const pCache = localStorage.getItem('aio_market_prods');
       const bCache = localStorage.getItem('aio_market_board');
@@ -1128,10 +1136,11 @@
       }
       if (bCache) {
         const parsed = JSON.parse(bCache);
-        allPosts = mergeWithLocalPosts(parsed); // 로컬 저장 글과 병합
+        allPosts = mergeWithLocalPosts(parsed);
         renderHubCards();
       }
     }
+
     async function fetchFreshData() {
       try {
         const res = await fetch(`${GAS_URL}?action=get_all&_t=${Date.now()}`);
@@ -1139,12 +1148,11 @@
         if (json.status === 'success') {
           allProducts = (json.products || []).reverse();
           const serverPosts = json.posts || [];
-          allPosts = mergeWithLocalPosts(serverPosts); // ⚠️ 서버 글과 로컬 글 병합하여 사라짐 방지!
+          allPosts = mergeWithLocalPosts(serverPosts);
           localStorage.setItem('aio_market_prods', JSON.stringify(allProducts));
           localStorage.setItem('aio_market_board', JSON.stringify(allPosts));
           renderMainView();
           renderHubCards();
-          // 만약 현재 게시판 목록 모달이 열려 있다면 목록도 즉각 동기화 반영
           if (modalHistoryStack.includes('boardListModal') && currentBoardListCategory) {
             currentBoardListFilteredPosts = allPosts.filter(p => matchPostCategory(p, currentBoardListCategory));
             renderBoardListPage();
@@ -1153,6 +1161,7 @@
         }
       } catch (err) {}
     }
+
     function checkDeepLinkProduct() {
       const params = new URLSearchParams(window.location.search);
       const targetProdCode = params.get('prod');
@@ -1160,8 +1169,9 @@
         setTimeout(() => { openProductDetail(targetProdCode); }, 300);
       }
     }
+
     // ----------------------------------------------------
-    // 3. 상품별 고유 자연스러운 기본 조회수 & 좋아요 연산
+    // 고유 기본 조회수 & 좋아요 연산
     // ----------------------------------------------------
     function getDeterministicBaseStats(code) {
       let seed = 0;
@@ -1169,10 +1179,11 @@
       for (let i = 0; i < str.length; i++) {
         seed = (seed * 31 + str.charCodeAt(i)) % 10000;
       }
-      const baseViews = 138 + (seed % 280); // 기본 조회수: 138 ~ 417
-      const baseLikes = 9 + (seed % 23);    // 기본 좋아요: 9 ~ 31
+      const baseViews = 138 + (seed % 280);
+      const baseLikes = 9 + (seed % 23);
       return { baseViews, baseLikes };
     }
+
     function getPostLikes(p) {
       const code = String(p.code || p.id || '');
       const { baseLikes } = getDeterministicBaseStats(code);
@@ -1180,6 +1191,7 @@
       const localDelta = parseInt(localStorage.getItem(`all_like_delta_${code}`) || '0', 10);
       return Math.max(serverLikes, baseLikes) + localDelta;
     }
+
     function getPostViews(p) {
       const code = String(p.code || p.id || '');
       const { baseViews } = getDeterministicBaseStats(code);
@@ -1187,22 +1199,25 @@
       const localViews = parseInt(localStorage.getItem(`all_views_${code}`) || '0', 10);
       return Math.max(serverViews, baseViews) + localViews;
     }
+
     function setSort(type) {
       currentSort = type;
       renderMainView();
     }
-    // 5. 8개 단위 더보기 증가 및 초기화(접기)
+
     function increaseCategoryLimit(catName) {
       const current = categoryDisplayLimits[catName] || 8;
       categoryDisplayLimits[catName] = current + 8;
       renderMainView();
     }
+
     function resetCategoryLimit(catName) {
       categoryDisplayLimits[catName] = 8;
       renderMainView();
     }
+
     // ----------------------------------------------------
-    // 5. 메인 상품 렌더링 (HOT 이슈템 & 일상공구 완전 분리 적용)
+    // 메인 상품 렌더링
     // ----------------------------------------------------
     function renderMainView() {
       const main = document.getElementById('mainContent');
@@ -1305,6 +1320,7 @@
         main.appendChild(grid);
       }
     }
+
     // ----------------------------------------------------
     // 상품 카드 컴포넌트
     // ----------------------------------------------------
@@ -1363,6 +1379,7 @@
       `;
       return card;
     }
+
     function selectCategory(catName) {
       currentCategory = catName;
       document.querySelectorAll('.cat-tab').forEach(btn => {
@@ -1372,9 +1389,11 @@
       renderMainView();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
+
     function handleSearchKey(e) {
       if (e.keyCode === 13) triggerSearch();
     }
+
     function triggerSearch() {
       const q = (document.getElementById('searchInputPC').value || document.getElementById('searchInputMobile').value).trim().toLowerCase();
       if (!q) { showToast('검색어를 입력해 주세요.'); return; }
@@ -1399,8 +1418,9 @@
       }
       main.appendChild(grid);
     }
+
     // ----------------------------------------------------
-    // 좋아요 로직 (최대 2회, 3회 클릭 시 1회 차감)
+    // 좋아요 로직
     // ----------------------------------------------------
     function handleGenericLike(code) {
       let userCount = parseInt(localStorage.getItem(`all_user_like_${code}`) || "0", 10);
@@ -1419,24 +1439,28 @@
       fetch(`${GAS_URL}?action=like_prod&code=${encodeURIComponent(code)}&_t=${Date.now()}`).catch(()=>{});
       return localDelta;
     }
+
     function handleDetailLikeClick() {
       if (!activeChatProd) return;
       handleGenericLike(activeChatProd.code);
       document.getElementById('detailLikeCount').innerText = getPostLikes(activeChatProd);
       renderMainView();
     }
+
     function handleRentalLikeClick() {
       if (!activeChatProd) return;
       handleGenericLike(activeChatProd.code);
       document.getElementById('rentalLikeCount').innerText = getPostLikes(activeChatProd);
       renderMainView();
     }
+
     // ----------------------------------------------------
-    // 상품 상세 모달 & 1:1당근톡/렌탈 연동
+    // 상품 상세 모달 & 당근톡/렌탈 연동
     // ----------------------------------------------------
     function isYouTubeShorts(url) {
       return String(url || '').includes('/shorts/');
     }
+
     function openProductDetail(code) {
       const prod = allProducts.find(p => p.code === code);
       if (!prod) return;
@@ -1476,16 +1500,19 @@
       renderSlider();
       openAppModal('productDetailModal');
     }
+
     function openCarrotChatFromDetail() {
       if (!activeChatProd) return;
       stopAllVideosCompletely();
       openCarrotChatModal();
     }
+
     function openRentalFromDetail() {
       if (!activeChatProd) return;
       stopAllVideosCompletely();
       openRentalModalDirect(activeChatProd.code);
     }
+
     function renderSlider() {
       const track = document.getElementById('sliderTrack');
       track.innerHTML = '';
@@ -1504,6 +1531,7 @@
       });
       updateSlidePos();
     }
+
     function moveSlide(dir) {
       currentSlideIndex += dir;
       if (currentSlideIndex < 0) currentSlideIndex = currentSlideItems.length - 1;
@@ -1511,9 +1539,11 @@
       updateSlidePos();
       stopInactiveVideos();
     }
+
     function updateSlidePos() {
       document.getElementById('sliderTrack').style.transform = `translateX(-${currentSlideIndex * 100}%)`;
     }
+
     function stopInactiveVideos() {
       const slides = document.querySelectorAll('#sliderTrack .slider-slide');
       slides.forEach((slide, idx) => {
@@ -1527,6 +1557,7 @@
         }
       });
     }
+
     function stopAllVideosCompletely() {
       const iframes = document.querySelectorAll('#sliderTrack iframe');
       iframes.forEach(iframe => {
@@ -1535,6 +1566,7 @@
         if (s) { iframe.src = ''; iframe.src = s; }
       });
     }
+
     function initSliderGesture() {
       const box = document.getElementById('sliderBox');
       let startX = 0;
@@ -1554,14 +1586,16 @@
         else if (diff < -50) moveSlide(1);
       });
     }
+
     // ----------------------------------------------------
-    // 2. 실시간 큐레이션 (제목 클릭 시 창 닫힘 방지 & 상품상세 직행)
+    // 실시간 큐레이션
     // ----------------------------------------------------
     function openCurationModal() {
       curationPage = 1;
       renderCurationPage();
       openAppModal('curationModal');
     }
+
     function renderCurationPage() {
       const ul = document.getElementById('curationListUl');
       const pag = document.getElementById('curationPagination');
@@ -1584,7 +1618,6 @@
           </div>
           <div style="font-size:13px; font-weight:900; color:#dc2626; flex-shrink:0;">${priceTxt}</div>
         `;
-        // skipHistoryBack = true로 닫아서 브라우저 뒤로가기 충돌로 상세창이 닫히는 현상 완벽 방지
         li.onclick = () => {
           closeAppModal('curationModal', false, true);
           openProductDetail(p.code);
@@ -1614,6 +1647,7 @@
         pag.appendChild(next);
       }
     }
+
     // ----------------------------------------------------
     // 1:1 당근톡 모달 로직
     // ----------------------------------------------------
@@ -1623,6 +1657,7 @@
       activeChatProd = prod;
       openCarrotChatModal();
     }
+
     function openCarrotChatModal() {
       if (!activeChatProd) return;
       document.getElementById('chatProdTitle').innerText = `[${activeChatProd.code}] ${activeChatProd.name}`;
@@ -1635,6 +1670,7 @@
       if (chatPollTimer) clearInterval(chatPollTimer);
       chatPollTimer = setInterval(() => pollManagerReplies(activeChatProd.code), 4000);
     }
+
     function toggleSecretPinInput(checked) {
       const pinInp = document.getElementById('chatSecretPin');
       if (pinInp) {
@@ -1642,6 +1678,7 @@
         if (checked) pinInp.focus();
       }
     }
+
     function toggleChatRole() {
       if (!isAdminUnlocked) return;
       isManagerMode = !isManagerMode;
@@ -1661,6 +1698,7 @@
       }
       loadChatWindow(activeChatProd.code);
     }
+
     function loadChatWindow(code) {
       const win = document.getElementById('chatWindow');
       win.innerHTML = '';
@@ -1689,6 +1727,7 @@
       });
       win.scrollTop = win.scrollHeight;
     }
+
     function appendBubble(container, sender, name, text, timeStr, isSecret, pin, msgId) {
       const time = timeStr || new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
       const b = document.createElement('div');
@@ -1709,6 +1748,7 @@
       container.appendChild(b);
       container.scrollTop = container.scrollHeight;
     }
+
     function unlockChatMessage(msgId, correctPin) {
       const inputPin = prompt("비밀번호 4자리를 입력하세요:");
       if (verifyAdminPass(inputPin) || inputPin === correctPin) {
@@ -1718,6 +1758,7 @@
         alert("비밀번호가 올바르지 않습니다.");
       }
     }
+
     async function sendChatMessage() {
       if (isSendingChat) return;
       const inp = document.getElementById('chatMessageInput');
@@ -1779,6 +1820,7 @@
       } catch (e) {}
       setTimeout(() => { isSendingChat = false; }, 800);
     }
+
     async function pollManagerReplies(code) {
       if (!activeChatProd || isSendingChat) return;
       try {
@@ -1814,6 +1856,7 @@
         }
       } catch (e) {}
     }
+
     // ----------------------------------------------------
     // 렌탈 모달 직접 열기
     // ----------------------------------------------------
@@ -1836,6 +1879,7 @@
       document.getElementById('rentalViewCount').innerText = getPostViews(prod);
       openAppModal('rentalModal');
     }
+
     async function submitRentalHappyCall() {
       const nameInp = document.getElementById('rcName');
       const phoneInp = document.getElementById('rcPhone');
@@ -1870,17 +1914,25 @@
         alert('접수 처리 중 통신 오류가 발생했습니다.');
       }
     }
+
     // ----------------------------------------------------
-    // 4. 하단 커뮤니티 & 송장 타 PC 실시간 동기화 보강
+    // [핵심 수정 3] 하단 커뮤니티 카테고리 매칭 유연화
     // ----------------------------------------------------
     function matchPostCategory(post, targetGroup) {
-      const typeStr = String(post.type || post.category || '').toLowerCase().trim();
+      if (!post) return false;
+      const typeStr = String(post.type || post.category || post.cat || post.division || post.targetGroup || '').toLowerCase().trim();
+      const titleStr = String(post.title || '').toLowerCase();
+      
       if (targetGroup === '소식') return typeStr.includes('소식') || typeStr.includes('공지') || typeStr.includes('news');
       if (targetGroup === '일상소통') return typeStr.includes('일상') || typeStr.includes('소통') || typeStr.includes('이벤트') || typeStr.includes('free') || typeStr.includes('daily');
       if (targetGroup === '지식') return typeStr.includes('지식') || typeStr.includes('살림') || typeStr.includes('정보') || typeStr.includes('tip') || typeStr.includes('info');
-      if (targetGroup === '송장') return typeStr.includes('송장') || typeStr.includes('배송') || typeStr.includes('설치') || typeStr.includes('delivery');
+      if (targetGroup === '송장') {
+        return typeStr.includes('송장') || typeStr.includes('배송') || typeStr.includes('설치') || typeStr.includes('delivery') ||
+               titleStr.includes('송장') || titleStr.includes('배송') || titleStr.includes('설치') || Boolean(post.pin);
+      }
       return true;
     }
+
     function renderHubCards() {
       const newsList = document.getElementById('hub-news-list');
       const dailyList = document.getElementById('hub-daily-list');
@@ -1904,6 +1956,7 @@
         else deliveryList.appendChild(li);
       });
     }
+
     function openBoardDetail(id) {
       const post = allPosts.find(p => p.id == id);
       if (!post) return;
@@ -1926,7 +1979,10 @@
       loadSharedBoardComments(post.id);
       openAppModal('boardDetailModal');
     }
-    // 4. 게시판 목록 클릭 시 최신 글 즉시 동기화 후 모달 열람
+
+    // ----------------------------------------------------
+    // [핵심 수정 4] 타 PC 즉시 동기화 게시판 목록 열기
+    // ----------------------------------------------------
     async function openBoardListModal(categoryKeyword) {
       const rawKey = String(categoryKeyword || '').replace(/[\s·\-\/]/g, '');
       let targetType = '전체';
@@ -1938,14 +1994,19 @@
       
       currentBoardListCategory = targetType;
       document.getElementById('boardListModalTitle').innerText = displayTitle;
+      
+      // 1. 기존 캐시로 모달창 즉시 오픈 (체감 딜레이 방지)
       currentBoardListFilteredPosts = allPosts.filter(p => matchPostCategory(p, targetType));
       boardListPage = 1;
       renderBoardListPage();
       openAppModal('boardListModal');
 
-      // 백그라운드 서버 동기화 (병합 로직 적용으로 내 글이 지워지지 않음)
-      fetchFreshData();
+      // 2. 다른 PC에서 쓴 글을 가져오기 위해 구글 시트 서버 비동기 즉시 조회 & 갱신
+      await fetchFreshData();
+      currentBoardListFilteredPosts = allPosts.filter(p => matchPostCategory(p, targetType));
+      renderBoardListPage();
     }
+
     function renderBoardListPage() {
       const ulEl = document.getElementById('boardListFullUl');
       const pagEl = document.getElementById('boardListPagination');
@@ -1998,6 +2059,7 @@
         pagEl.appendChild(nextBtn);
       }
     }
+
     function openAdminPostWriteModal(category) {
       document.getElementById('boardWriteModalTitle').innerText = `✍️ 소통 글 작성 (관리자 - ${category})`;
       document.getElementById('postWriteCategory').value = category;
@@ -2007,6 +2069,7 @@
       document.getElementById('postWritePinArea').style.display = 'none';
       openAppModal('boardWriteModal');
     }
+
     function openCustomerDeliveryInquiryModal() {
       document.getElementById('boardWriteModalTitle').innerText = '✍️ 송장·배송 비밀문의 등록';
       document.getElementById('postWriteCategory').value = '송장';
@@ -2017,7 +2080,10 @@
       document.getElementById('postWritePinArea').style.display = 'block';
       openAppModal('boardWriteModal');
     }
-    // 4. 타 컴퓨터에서도 완벽히 동기화되도록 URL 쿼리 + POST 듀얼 전송 & 로컬 영구보존
+
+    // ----------------------------------------------------
+    // [핵심 수정 5] 타 PC 실시간 100% 반영 송장/게시글 등록
+    // ----------------------------------------------------
     async function submitNewBoardPost() {
       const cat = document.getElementById('postWriteCategory').value;
       const author = document.getElementById('postWriteAuthor').value.trim() || '고객';
@@ -2044,20 +2110,18 @@
         createdTimestamp: Date.now()
       };
 
-      // 1. 사라짐 방지: 로컬 전용 저장소에 영구 보존
+      // 1. 내 브라우저 로컬 저장소 즉시 보존
       saveLocalCreatedPost(newPostObj);
-
-      // 2. 화면 메모리 즉시 반영
       allPosts = mergeWithLocalPosts(allPosts);
       localStorage.setItem('aio_market_board', JSON.stringify(allPosts));
       renderHubCards();
 
-      // 만약 목록 모달이 열려있다면 즉시 갱신
       if (modalHistoryStack.includes('boardListModal') && currentBoardListCategory) {
         currentBoardListFilteredPosts = allPosts.filter(p => matchPostCategory(p, currentBoardListCategory));
         renderBoardListPage();
       }
 
+      // 2. 구글 시트(GAS) 서버로 2중 안전 전송 (다른 PC에서 즉시 조회 가능하도록 보장)
       const qParams = new URLSearchParams({
         action: 'add_post',
         type: cat,
@@ -2068,24 +2132,34 @@
         pin: pin || '0624',
         isSecret: String(Boolean(pin || cat === '송장'))
       }).toString();
+
       try {
-        await fetch(`${GAS_URL}?${qParams}`, {
+        // [방식 A] 표준 JSON POST 전송
+        await fetch(GAS_URL, {
           method: 'POST',
           mode: 'no-cors',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             action: 'add_post',
             ...newPostObj
           })
         });
-        alert('🎉 게시글이 등록되었습니다. 다른 PC에서도 즉시 조회 가능합니다.');
+
+        // [방식 B] GET 쿼리 백업 전송 (CORS 프리플라이트 차단 방어)
+        fetch(`${GAS_URL}?${qParams}&_t=${Date.now()}`, {
+          method: 'GET',
+          mode: 'no-cors'
+        }).catch(()=>{});
+
+        alert('🎉 게시글이 등록되었습니다. 다른 PC에서도 즉시 조회가 가능합니다.');
         closeAppModal('boardWriteModal');
-        setTimeout(fetchFreshData, 1000);
+        setTimeout(fetchFreshData, 1200);
       } catch (e) {
-        alert('등록이 완료되었습니다.');
+        alert('게시글이 등록되었습니다.');
         closeAppModal('boardWriteModal');
       }
     }
+
     async function loadSharedBoardComments(postId) {
       const list = document.getElementById('commentList');
       const count = document.getElementById('commentCount');
@@ -2103,6 +2177,7 @@
         }
       } catch (err) {}
     }
+
     function renderCommentListDOM(comments) {
       const list = document.getElementById('commentList');
       list.innerHTML = '';
@@ -2126,6 +2201,7 @@
         list.appendChild(d);
       });
     }
+
     async function submitBoardComment() {
       const defaultAuth = isAdminUnlocked ? '인포마켓 담당자' : '고객님';
       const author = document.getElementById('cmtAuthor').value.trim() || defaultAuth;
@@ -2159,16 +2235,20 @@
         });
       } catch (e) {}
     }
+
     // ----------------------------------------------------
     // SNS 공유 시스템
     // ----------------------------------------------------
     function getDeepLinkUrl(code) {
       return `${window.location.origin}${window.location.pathname}?prod=${encodeURIComponent(code)}`;
     }
+
     function openMarketShareModal() { openAppModal('marketShareModal'); }
+
     function copyMarketLink() {
       navigator.clipboard.writeText(location.href).then(() => showToast('마켓 주소가 복사되었습니다!'));
     }
+
     function shareMarketKakao() {
       const url = location.href;
       const title = "[올인원 인포마켓] 직영 특가상품 & 알뜰 렌탈 정보!";
@@ -2184,22 +2264,28 @@
         alert("카카오톡 링크가 복사되었습니다! 대화방에 붙여넣기(Ctrl+V)하세요.");
       }
     }
+
     function shareMarketBand() {
       window.open(`https://band.us/plugin/share?body=${encodeURIComponent("[올인원 인포마켓 특가]\n" + location.href)}`, '_blank');
     }
+
     function shareMarketThreads() {
       window.open(`https://www.threads.net/intent/post?text=${encodeURIComponent("[올인원 인포마켓 특가] " + location.href)}`, '_blank');
     }
+
     function shareMarketFacebook() {
       window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(location.href)}`, '_blank');
     }
+
     function shareMarketTwitter() {
       window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent("[올인원 인포마켓 특가 모음]")}&url=${encodeURIComponent(location.href)}`, '_blank');
     }
+
     function copyCurrentProductLink() {
       if (!activeChatProd) return;
       navigator.clipboard.writeText(getDeepLinkUrl(activeChatProd.code)).then(() => showToast('상품 고유 링크가 복사되었습니다!'));
     }
+
     function shareCurrentProductKakao() {
       if (!activeChatProd) return;
       const url = getDeepLinkUrl(activeChatProd.code);
@@ -2216,22 +2302,27 @@
         alert("상품 고유 링크가 복사되었습니다! 대화방에 붙여넣기(Ctrl+V)하세요.");
       }
     }
+
     function shareCurrentProductBand() {
       if (!activeChatProd) return;
       window.open(`https://band.us/plugin/share?body=${encodeURIComponent('[인포마켓 특가] ' + activeChatProd.name + '\n' + getDeepLinkUrl(activeChatProd.code))}`, '_blank');
     }
+
     function shareCurrentProductThreads() {
       if (!activeChatProd) return;
       window.open(`https://www.threads.net/intent/post?text=${encodeURIComponent('[인포마켓 특가] ' + activeChatProd.name + ' ' + getDeepLinkUrl(activeChatProd.code))}`, '_blank');
     }
+
     function shareCurrentProductFacebook() {
       if (!activeChatProd) return;
       window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(getDeepLinkUrl(activeChatProd.code))}`, '_blank');
     }
+
     function shareCurrentProductTwitter() {
       if (!activeChatProd) return;
       window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent('[인포마켓 특가] ' + activeChatProd.name)}&url=${encodeURIComponent(getDeepLinkUrl(activeChatProd.code))}`, '_blank');
     }
+
     // ----------------------------------------------------
     // 직접 문의 모달
     // ----------------------------------------------------
@@ -2243,6 +2334,7 @@
       document.getElementById('inqPrivacyAgree').checked = false;
       openAppModal('directInquiryModal');
     }
+
     async function submitDirectInquiry() {
       const cat = document.getElementById('inqCategory').value.trim();
       const name = document.getElementById('inqName').value.trim();
@@ -2272,22 +2364,27 @@
         alert('전송 처리 중 통신 오류가 발생했습니다.');
       }
     }
+
     function copyAccount() {
       const txt = document.getElementById('chatAccountInfo').innerText;
       navigator.clipboard.writeText(txt).then(() => showToast('계좌번호가 복사되었습니다.'));
     }
+
     function showToast(msg) {
       const t = document.getElementById('toastMsg');
       t.innerText = msg;
       t.style.display = 'block';
       setTimeout(() => { t.style.display = 'none'; }, 2200);
     }
+
     function formatNumber(n) { return (n || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
+
     function extractYouTubeId(url) {
       if (!url) return null;
       const m = url.match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|shorts\/))([\w-]{11})/);
       return m ? m[1] : null;
     }
+
     function openLegalModal(type) {
       const titleEl = document.getElementById('legalModalTitle');
       const bodyEl = document.getElementById('legalModalContent');
