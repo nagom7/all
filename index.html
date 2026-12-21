@@ -2966,8 +2966,155 @@
         });
       } catch (e) {}
     }
-    // ----------------------------------------------------
+ // ----------------------------------------------------
     // SNS 공유 시스템
     // ----------------------------------------------------
     function getDeepLinkUrl(code) {
-      return `${window.location.origin}${window
+      return `${window.location.origin}${window.location.pathname}?prod=${encodeURIComponent(code)}`;
+    }
+    function openMarketShareModal() { openAppModal('marketShareModal'); }
+    function copyMarketLink() {
+      navigator.clipboard.writeText(location.href).then(() => showToast('마켓 주소가 복사되었습니다!'));
+    }
+    function shareMarketKakao() {
+      const url = location.href;
+      const title = "[올인원 인포마켓] 직영 특가상품 & 알뜰 렌탈 정보!";
+      const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+      if (isMobile) {
+        if (navigator.share) {
+          navigator.share({ title, text: `${title}\n${url}`, url }).catch(()=>{});
+        } else {
+          window.location.href = `kakaotalk://msg/send?text=${encodeURIComponent(title + '\n' + url)}`;
+        }
+      } else {
+        copyMarketLink();
+        alert("카카오톡 링크가 복사되었습니다! 대화방에 붙여넣기(Ctrl+V)하세요.");
+      }
+    }
+    function shareMarketBand() {
+      window.open(`https://band.us/plugin/share?body=${encodeURIComponent("[올인원 인포마켓 특가]\n" + location.href)}`, '_blank');
+    }
+    function shareMarketThreads() {
+      window.open(`https://www.threads.net/intent/post?text=${encodeURIComponent("[올인원 인포마켓 특가] " + location.href)}`, '_blank');
+    }
+    function shareMarketFacebook() {
+      window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(location.href)}`, '_blank');
+    }
+    function shareMarketTwitter() {
+      window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent("[올인원 인포마켓 특가 모음]")}&url=${encodeURIComponent(location.href)}`, '_blank');
+    }
+    function copyCurrentProductLink() {
+      if (!activeChatProd) return;
+      navigator.clipboard.writeText(getDeepLinkUrl(activeChatProd.code)).then(() => showToast('상품 고유 링크가 복사되었습니다!'));
+    }
+    function shareCurrentProductKakao() {
+      if (!activeChatProd) return;
+      const url = getDeepLinkUrl(activeChatProd.code);
+      const title = `[인포마켓 특가] ${activeChatProd.name}`;
+      const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+      if (isMobile) {
+        if (navigator.share) {
+          navigator.share({ title, text: `${title}\n${url}`, url }).catch(()=>{});
+        } else {
+          window.location.href = `kakaotalk://msg/send?text=${encodeURIComponent(title + '\n' + url)}`;
+        }
+      } else {
+        copyCurrentProductLink();
+        alert("상품 고유 링크가 복사되었습니다! 대화방에 붙여넣기(Ctrl+V)하세요.");
+      }
+    }
+    function shareCurrentProductBand() {
+      if (!activeChatProd) return;
+      window.open(`https://band.us/plugin/share?body=${encodeURIComponent('[인포마켓 특가] ' + activeChatProd.name + '\n' + getDeepLinkUrl(activeChatProd.code))}`, '_blank');
+    }
+    function shareCurrentProductThreads() {
+      if (!activeChatProd) return;
+      window.open(`https://www.threads.net/intent/post?text=${encodeURIComponent('[인포마켓 특가] ' + activeChatProd.name + ' ' + getDeepLinkUrl(activeChatProd.code))}`, '_blank');
+    }
+    function shareCurrentProductFacebook() {
+      if (!activeChatProd) return;
+      window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(getDeepLinkUrl(activeChatProd.code))}`, '_blank');
+    }
+    function shareCurrentProductTwitter() {
+      if (!activeChatProd) return;
+      window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent('[인포마켓 특가] ' + activeChatProd.name)}&url=${encodeURIComponent(getDeepLinkUrl(activeChatProd.code))}`, '_blank');
+    }
+
+    // ----------------------------------------------------
+    // 직접 문의 모달
+    // ----------------------------------------------------
+    function openDirectInquiryModal(defaultType) {
+      document.getElementById('inqCategory').value = defaultType || '일반문의';
+      document.getElementById('inqName').value = '';
+      document.getElementById('inqPhone').value = '';
+      document.getElementById('inqContent').value = '';
+      document.getElementById('inqPrivacyAgree').checked = false;
+      openAppModal('directInquiryModal');
+    }
+    async function submitDirectInquiry() {
+      const cat = document.getElementById('inqCategory').value.trim();
+      const name = document.getElementById('inqName').value.trim();
+      const phone = document.getElementById('inqPhone').value.trim();
+      const content = document.getElementById('inqContent').value.trim();
+      const agree = document.getElementById('inqPrivacyAgree').checked;
+      if (!name || !phone) { showToast('성함과 연락처를 입력해 주세요.'); return; }
+      if (!content) { showToast('문의 내용을 입력해 주세요.'); return; }
+      if (!agree) { alert('개인정보 수집 및 이용 동의에 체크해주세요.'); return; }
+      showToast('1:1 문의를 접수하는 중입니다...');
+      try {
+        await fetch(GAS_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'customer_inquiry',
+            inquiryType: cat,
+            custName: name,
+            custPhone: phone,
+            content: content
+          })
+        });
+        alert('🎉 1:1 문의가 안전하게 접수되었습니다!\n신속히 확인 후 안내드리겠습니다.');
+        closeAppModal('directInquiryModal');
+      } catch (err) {
+        alert('전송 처리 중 통신 오류가 발생했습니다.');
+      }
+    }
+
+    // ----------------------------------------------------
+    // 공통 유틸리티
+    // ----------------------------------------------------
+    function copyAccount() {
+      const txt = document.getElementById('chatAccountInfo').innerText;
+      navigator.clipboard.writeText(txt).then(() => showToast('계좌번호가 복사되었습니다.'));
+    }
+    function showToast(msg) {
+      const t = document.getElementById('toastMsg');
+      t.innerText = msg;
+      t.style.display = 'block';
+      setTimeout(() => { t.style.display = 'none'; }, 2200);
+    }
+    function formatNumber(n) { return (n || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
+    function extractYouTubeId(url) {
+      if (!url) return null;
+      const m = url.match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|shorts\/))([\w-]{11})/);
+      return m ? m[1] : null;
+    }
+    function openLegalModal(type) {
+      const titleEl = document.getElementById('legalModalTitle');
+      const bodyEl = document.getElementById('legalModalContent');
+      if (type === 'terms') {
+        titleEl.innerText = "전자상거래 표준이용약관";
+        bodyEl.innerText = `[제1조 목적]\n이 약관은 ‘경제분석전문가그룹’(전자상거래 사업자)이 운영하는 올인원 인포마켓에서 제공하는 서비스를 이용함에 있어 몰과 이용자의 권리·의무를 규정함을 목적으로 합니다.\n\n[제2조 서비스의 제공]\n회사는 재화 또는 용역에 대한 정보제공, 구매계약 체결 및 배송 대행, 렌탈 상담 접수 서비스를 제공합니다.`;
+      } else if (type === 'privacy') {
+        titleEl.innerText = "개인정보처리방침";
+        bodyEl.innerText = `[수집 및 이용목적]\n• 물품 주문 및 배송 진행, 1:1 문의 응대 및 렌탈 해피콜 연결.\n• 수집항목: 성명, 연락처, 배송지 주소\n• 보유기간: 소비자 분쟁해결 등 관계 법령에 따른 보존기간 준수.`;
+      } else if (type === 'disclaimer') {
+        titleEl.innerText = "면책조항 안내";
+        bodyEl.innerText = `[책임의 한계]\n올인원 인포마켓은 직영 거래 및 제휴 렌탈 공식 접수처를 중개하는 플랫폼입니다. 렌탈 계약의 세부사항 및 설치 A/S는 공식 본사 및 제조사의 규정에 따릅니다.`;
+      }
+      openAppModal('legalModal');
+    }
+  </script>
+</body>
+</html>
