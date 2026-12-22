@@ -1193,7 +1193,7 @@
   <!-- ======================================================== -->
   <!-- 핵심 자바스크립트 로직 -->
   <!-- ======================================================== -->
-   <script>
+  <script>
     /* ============================================================
        [보안 및 복사 방지] 우클릭, F12/개발자도구/소스보기/저장/인쇄 차단
     ============================================================ */
@@ -1204,22 +1204,18 @@
 
     document.addEventListener('keydown', function (e) {
       const k = e.keyCode || e.which;
-      // F12
       if (k === 123) {
         e.preventDefault();
         return false;
       }
-      // Ctrl+U / Cmd+U (소스보기), Ctrl+S / Cmd+S (저장), Ctrl+P / Cmd+P (인쇄)
       if ((e.ctrlKey || e.metaKey) && (k === 85 || k === 117 || k === 83 || k === 115 || k === 80 || k === 112)) {
         e.preventDefault();
         return false;
       }
-      // Ctrl+Shift+I / J / C / K / E (개발자도구)
       if (e.ctrlKey && e.shiftKey && (k === 73 || k === 74 || k === 67 || k === 75 || k === 69)) {
         e.preventDefault();
         return false;
       }
-      // Mac Cmd+Option+I / J / C / U
       if (e.metaKey && e.altKey && (k === 73 || k === 74 || k === 67 || k === 85)) {
         e.preventDefault();
         return false;
@@ -1307,7 +1303,7 @@
 
     function formatPrice(val) {
       const raw = safeStr(val).trim();
-      if (!raw) return '';
+      if (!raw || raw === '0') return '가격문의';
       if (/^[\d,\s]+원?$/.test(raw)) {
         const num = parseInt(raw.replace(/[^\d]/g, ''), 10);
         if (!isNaN(num)) return num.toLocaleString('ko-KR') + '원';
@@ -1536,7 +1532,6 @@
         const raw = item[k];
         if (raw) {
           const s = safeStr(raw).trim();
-          // 날짜만(YYYY-MM-DD) 있는 경우보다는 전체 ISO 시간이 있으면 우선
           const t = Date.parse(s);
           if (!isNaN(t)) return { ts: t, hasFullTime: s.length > 10 };
         }
@@ -1549,21 +1544,7 @@
 
     function normalizeServerOrder(arr, dateKeys) {
       if (!Array.isArray(arr) || arr.length <= 1) return Array.isArray(arr) ? arr.slice() : [];
-      let firstInfo = null;
-      let lastInfo = null;
-      for (let i = 0; i < arr.length; i++) {
-        const info = extractTimestamp(arr[i], dateKeys);
-        if (info) { firstInfo = info; break; }
-      }
-      for (let i = arr.length - 1; i >= 0; i--) {
-        const info = extractTimestamp(arr[i], dateKeys);
-        if (info) { lastInfo = info; break; }
-      }
-      if (firstInfo && lastInfo && firstInfo.ts !== lastInfo.ts) {
-        // 앞쪽 항목이 더 과거라면 reverse, 이미 최신이 앞이라면 유지
-        return firstInfo.ts < lastInfo.ts ? arr.slice().reverse() : arr.slice();
-      }
-      // 기본적으로 시트는 하단 추가이므로 reverse하여 최신순 배치
+      // 시트는 아래로 추가되므로 역순 정렬이 최신순
       return arr.slice().reverse();
     }
 
@@ -1574,9 +1555,37 @@
           if (a.info && b.info && a.info.ts !== b.info.ts) {
             return b.info.ts - a.info.ts;
           }
+          // 날짜가 같거나 없으면 시트 하단(rowIdx가 큰 쪽) 우선
+          const ra = Number(a.item.rowIdx || a.item.id || 0);
+          const rb = Number(b.item.rowIdx || b.item.id || 0);
+          if (ra && rb && ra !== rb) return rb - ra;
           return a.idx - b.idx;
         })
         .map(x => x.item);
+    }
+
+    function normalizeProductFields(p) {
+      if (!p) return p;
+      const acct = safeStr(p.account || p.buyUrlOrAccount).trim();
+      return {
+        ...p,
+        account: acct,
+        buyUrlOrAccount: acct
+      };
+    }
+
+    function normalizePostFields(p) {
+      if (!p) return p;
+      const rawCat = safeStr(p.category || p.type || '실시간 큐레이션').trim();
+      const cat = rawCat === '소식' ? '실시간 큐레이션' : rawCat;
+      const pid = safeStr(p.postId || (p.id ? 'ROW_' + p.id : '')).trim();
+      return {
+        ...p,
+        postId: pid,
+        category: cat,
+        type: cat,
+        author: safeStr(p.author || '관리자').trim()
+      };
     }
 
     function getLocalOverrides() {
@@ -1606,30 +1615,33 @@
       const now = Date.now();
       let overridesChanged = false;
 
-      // 아직 서버에 반영 전인 로컬 신규 등록은 역순(최신 등록 우선) 배치
       Object.keys(overrides).reverse().forEach(code => {
-        const ov = overrides[code];
+        const ov = normalizeProductFields(overrides[code]);
         const existsOnServer = serverProds.some(sp => safeStr(sp.code) === safeStr(code));
         if (!existsOnServer) {
-          // 삭제 처리 후 10분 경과한 항목은 정리
           if (ov.status === 'DELETED' && ov._localUpdatedAt && (now - ov._localUpdatedAt > 600000)) {
             delete overrides[code];
             overridesChanged = true;
             return;
           }
-          mergedMap[code] = ov;
+          // 5분 이상 서버에 없으면(구버전 서버 잔재) 정리 여부 체크
+          if (cleanSyncedOverrides && ov._localUpdatedAt && (now - ov._localUpdatedAt > 300000)) {
+            mergedMap[code] = ov;
+          } else {
+            mergedMap[code] = ov;
+          }
           orderList.push(code);
         }
       });
 
-      serverProds.forEach(sp => {
+      serverProds.forEach(rawSp => {
+        const sp = normalizeProductFields(rawSp);
         const code = safeStr(sp.code);
         if (!code) return;
         const ov = overrides[code];
         if (ov) {
           const isRecentLocal = ov._localUpdatedAt && (now - ov._localUpdatedAt < 180000);
           if (cleanSyncedOverrides && !isRecentLocal) {
-            // 서버와 동기화 완료된 오래된 로컬 override 정리 (단, PC 이미지는 서버에 없으면 보존)
             if (Array.isArray(ov.uploadedImages) && ov.uploadedImages.length > 0 && getProductImages(sp).length === 0) {
               mergedMap[code] = { ...sp, uploadedImages: ov.uploadedImages };
             } else {
@@ -1638,7 +1650,7 @@
               overridesChanged = true;
             }
           } else {
-            mergedMap[code] = { ...sp, ...ov };
+            mergedMap[code] = { ...sp, ...normalizeProductFields(ov) };
           }
         } else {
           mergedMap[code] = sp;
@@ -1664,11 +1676,13 @@
       const map = {};
       const combined = [];
 
-      // 서버에 이미 올라온 로컬 생성글은 정리
+      const normalizedServer = serverPosts.map(normalizePostFields);
+
       const remainingLocalCreated = [];
-      localCreated.forEach(lp => {
+      localCreated.forEach(rawLp => {
+        const lp = normalizePostFields(rawLp);
         if (!lp || !lp.postId) return;
-        const onServer = serverPosts.some(sp => safeStr(sp.postId) === safeStr(lp.postId));
+        const onServer = normalizedServer.some(sp => safeStr(sp.postId) === safeStr(lp.postId));
         if (!onServer) {
           map[lp.postId] = lp;
           combined.push(lp);
@@ -1682,14 +1696,14 @@
       }
 
       let editedChanged = false;
-      serverPosts.forEach(sp => {
+      normalizedServer.forEach(sp => {
         if (!sp || !sp.postId) return;
         const edited = localEdited[sp.postId];
         let finalPost = sp;
         if (edited) {
           const isRecentEdit = edited._localUpdatedAt && (now - edited._localUpdatedAt < 180000);
           if (!cleanSynced || isRecentEdit) {
-            finalPost = { ...sp, ...edited };
+            finalPost = { ...sp, ...normalizePostFields(edited) };
           } else {
             delete localEdited[sp.postId];
             editedChanged = true;
@@ -1735,7 +1749,7 @@
           const prods = normalizeServerOrder(rawProds, ['regDate', 'createdAt', 'updatedAt', 'date', 'timestamp']);
           const posts = normalizeServerOrder(rawPosts, ['createdAt', 'regDate', 'date', 'timestamp']);
 
-          // 서버 좋아요 반영분에 맞춰 로컬 delta 조정(중복 합산 방지)
+          // 서버 좋아요 반영분에 맞춰 로컬 delta 정리
           try {
             const prevCached = JSON.parse(localStorage.getItem('aio_market_prods') || '[]');
             const prevLikeMap = {};
@@ -1787,7 +1801,8 @@
         const found = allProducts.find(p => safeStr(p.code) === safeStr(prodCode));
         if (found) {
           deepLinkHandled = true;
-          if (safeStr(found.category).trim() === '렌탈공구') {
+          const catStr = safeStr(found.category).trim();
+          if (catStr === '렌탈공구' || catStr === '렌탈') {
             openRentalModalDirect(found.code);
           } else {
             openProductDetail(found.code);
@@ -1848,7 +1863,13 @@
 
     function isLikedByUser(code) {
       const todayKey = `all_like_daily_${code}_${getTodayKeyStr()}`;
-      return (parseInt(localStorage.getItem(todayKey) || '0', 10) || 0) > 0 || localStorage.getItem('all_user_like_' + code) === 'true';
+      return (parseInt(localStorage.getItem(todayKey) || '0', 10) || 0) > 0;
+    }
+
+    function normalizeProdCategory(cat) {
+      const c = safeStr(cat || '기타').trim();
+      if (c === '렌탈') return '렌탈공구';
+      return c || '기타';
     }
 
     function createProductCard(p) {
@@ -1860,7 +1881,7 @@
 
       const statusStr = safeStr(p.status).trim();
       const isSoldOut = statusStr === '품절' || statusStr === 'SOLDOUT';
-      const catStr = safeStr(p.category || '기타').trim();
+      const catStr = normalizeProdCategory(p.category);
       const isRental = catStr === '렌탈공구';
       const liked = isLikedByUser(p.code);
       const likes = getLikeCount(p);
@@ -1948,9 +1969,12 @@
         let anyShown = false;
 
         CATEGORY_ORDER.forEach(cat => {
-          const list = filteredAll.filter(p => safeStr(p.category || '기타').trim() === cat);
+          const list = filteredAll.filter(p => {
+            const c = normalizeProdCategory(p.category);
+            if (cat === '기타') return !CATEGORY_ORDER.slice(0, -1).includes(c);
+            return c === cat;
+          });
 
-          // 전체보기에서는 '렌탈공구' 섹션 바로 위에 중간 홍보 버튼 배치
           if (cat === '렌탈공구' && !currentSearchQuery) {
             html += buildMidPromoRowHTML();
           }
@@ -1994,7 +2018,11 @@
         }
         container.innerHTML = html;
       } else {
-        const list = filteredAll.filter(p => safeStr(p.category || '기타').trim() === currentCategory);
+        const list = filteredAll.filter(p => {
+          const c = normalizeProdCategory(p.category);
+          if (currentCategory === '기타') return !CATEGORY_ORDER.slice(0, -1).includes(c);
+          return c === currentCategory;
+        });
         let html = `
           <section class="cat-section">
             <div class="sec-header">
@@ -2011,7 +2039,6 @@
         }
         html += `</section>`;
 
-        // 렌탈공구 탭 선택 시에는 중간 홍보 버튼(마켓공유/오픈톡/실시간큐레이션)을 렌탈공구 리스트 하단에 노출
         if (currentCategory === '렌탈공구') {
           html += buildMidPromoRowHTML();
         }
@@ -2033,7 +2060,6 @@
       }
 
       localStorage.setItem(dailyKey, String(usedToday + 1));
-      localStorage.setItem('all_user_like_' + code, 'true');
 
       const deltaKey = 'all_like_delta_' + code;
       const delta = (parseInt(localStorage.getItem(deltaKey) || '0', 10) || 0) + 1;
@@ -2085,7 +2111,7 @@
       const views = incrementViewCount(prod.code);
       renderMainView();
 
-      const catStr = safeStr(prod.category || '기타').trim();
+      const catStr = normalizeProdCategory(prod.category);
       document.getElementById('pmodal-title').textContent = `[${catStr}] ${safeStr(prod.name)}`;
       document.getElementById('pmodal-meta').textContent = `${catStr} · 상품코드: ${safeStr(prod.code)}`;
       document.getElementById('pmodal-name').textContent = safeStr(prod.name);
@@ -2098,7 +2124,6 @@
       document.getElementById('detailLikeCount').textContent = getLikeCount(prod);
       document.getElementById('detailViewCount').textContent = views;
 
-      // 이미지 & 영상 슬라이드 구성
       const imgs = getProductImages(prod);
       const videoIds = [prod.videoUrl, prod.videoUrl2, prod.videoUrl3]
         .map(u => extractYouTubeId(u))
@@ -2124,7 +2149,6 @@
       }).join('');
       updateSliderPosition();
 
-      // 주의사항 / MD POINT / 장단점 (숫자형 안전 처리)
       const noteEl = document.getElementById('pDetailNote');
       const noticeStr = safeStr(prod.notice).trim();
       if (noticeStr) {
@@ -2152,10 +2176,9 @@
         consEl.style.display = 'none';
       }
 
-      // MD 장단점 메모(로컬 + 관리자 편집)
       renderProsCons(prod.code, 'detailProsConsArea', 'detailProsConsContent');
 
-      // 하단 액션 버튼 (1:1 당근톡 바로구매/가격제안 연결)
+      // 하단 액션 버튼 (1:1 당근톡 바로구매 / 가격제안 연결)
       const actBtn = document.getElementById('pmodal-action-btn');
       if (actBtn) {
         const statusStr = safeStr(prod.status).trim();
@@ -2177,7 +2200,6 @@
         }
       }
 
-      // 한줄 리뷰 로드
       reviewWriteAsAdmin = false;
       updateProdReviewAdminUI();
       loadProductReviews(prod.code);
@@ -2359,7 +2381,6 @@
       document.getElementById('rentalLikeCount').textContent = getLikeCount(prod);
       document.getElementById('rentalViewCount').textContent = views;
 
-      // 렌탈 스펙표 렌더링 (숫자형 안전 처리)
       const table = document.getElementById('rentalSpecTable');
       const rawSpecs = safeStr(prod.rentalSpecs);
       let rows = [];
@@ -2379,7 +2400,6 @@
       }
       table.innerHTML = rows.map(r => `<tr><th>${escapeHtml(r[0])}</th><td>${escapeHtml(r[1])}</td></tr>`).join('');
 
-      // 주의사항 / 추천포인트 / 장단점 (숫자형 안전 처리)
       const rNote = document.getElementById('rDetailNote');
       const noticeStr = safeStr(prod.notice).trim();
       if (noticeStr) {
@@ -2403,7 +2423,6 @@
 
       renderProsCons(prod.code, 'rentalProsConsArea', 'rentalProsConsContent');
 
-      // 입력폼 초기화
       const rcName = document.getElementById('rcName');
       const rcPhone = document.getElementById('rcPhone');
       const rcAddress = document.getElementById('rcAddress');
@@ -2437,7 +2456,7 @@
 
       const res = await postToGAS({
         action: 'customer_inquiry',
-        inquiryType: '렌탈 해피콜 신청',
+        inquiryType: '렌탈신청',
         prodCode: currentDetailProdCode || '',
         prodName: prodName,
         custName: name,
@@ -2475,10 +2494,10 @@
       if (titleEl) titleEl.textContent = `[문의] ${safeStr(prod.name)}`;
 
       const acctInfo = document.getElementById('chatAccountInfo');
-      const accountStr = safeStr(prod.account).trim();
+      const accountStr = safeStr(prod.account || prod.buyUrlOrAccount).trim();
       if (acctInfo) {
         if (accountStr) {
-          acctInfo.textContent = `계좌안내: ${accountStr} (클릭 복사)`;
+          acctInfo.textContent = `계좌/구매안내: ${accountStr} (클릭 복사)`;
           acctInfo.dataset.account = accountStr;
           acctInfo.style.display = 'inline-block';
         } else {
@@ -2530,7 +2549,7 @@
       const el = document.getElementById('chatAccountInfo');
       const acct = (el && el.dataset.account) ? el.dataset.account : '';
       if (!acct) return;
-      copyTextSafe(acct, '계좌번호가 복사되었습니다.', '계좌번호를 복사해 주세요:');
+      copyTextSafe(acct, '계좌번호/링크가 복사되었습니다.', '아래 내용을 복사해 주세요:');
     }
 
     async function loadChatMessages() {
@@ -2556,20 +2575,21 @@
       const allMsgs = [];
       [...serverMsgs, ...localMsgs].forEach(m => {
         if (!m) return;
-        const key = safeStr(m.msgId) || (safeStr(m.sender) + '_' + safeStr(m.message) + '_' + safeStr(m.userId));
+        const normSender = safeStr(m.sender).trim().toLowerCase();
+        const normMsg = safeStr(m.message).trim();
+        const key = safeStr(m.msgId) || (normSender + '_' + normMsg + '_' + safeStr(m.userId));
         if (!mergedMap[key]) {
           mergedMap[key] = true;
           allMsgs.push(m);
         }
       });
 
-      // 관리자 방 선택 태그 갱신
       if (isAdmin && currentChatRole === 'admin') {
         const roomsMap = {};
         allMsgs.forEach(m => {
           const uid = safeStr(m.userId);
           if (uid && uid !== 'ADMIN') {
-            roomsMap[uid] = safeStr(m.userName) || uid.slice(0, 8);
+            roomsMap[uid] = safeStr(m.userName || m.name) || uid.slice(0, 8);
           }
         });
         const tagsEl = document.getElementById('adminRoomTags');
@@ -2590,7 +2610,6 @@
         }
       }
 
-      // 표시 필터링
       const targetUid = (isAdmin && currentChatRole === 'admin') ? currentAdminViewUid : myChatUserId;
       const visibleMsgs = allMsgs.filter(m => !targetUid || !m.userId || safeStr(m.userId) === safeStr(targetUid));
 
@@ -2600,10 +2619,12 @@
       }
 
       win.innerHTML = visibleMsgs.map(m => {
-        const isSeller = safeStr(m.sender) === 'admin';
+        const sLower = safeStr(m.sender).trim().toLowerCase();
+        const isSeller = sLower === 'admin' || sLower === 'manager';
         const isMine = (currentChatRole === 'admin') ? isSeller : !isSeller;
         const rowCls = isMine ? 'mine' : 'other';
-        const senderLabel = isSeller ? '👑 판매자(올마켓)' : `👤 ${escapeHtml(safeStr(m.userName) || '구매자')}`;
+        const senderName = safeStr(m.userName || m.name).trim() || '구매자';
+        const senderLabel = isSeller ? '👑 판매자(올마켓)' : `👤 ${escapeHtml(senderName)}`;
 
         const isSecret = m.isSecret === true || m.isSecret === 'true';
         const unlocked = isAdmin || localStorage.getItem('chat_unlocked_' + m.msgId) === 'true' || safeStr(m.userId) === safeStr(myChatUserId);
@@ -2670,7 +2691,7 @@
         userId: targetUserId,
         prodCode: currentChatProdCode,
         prodName: prod ? safeStr(prod.name) : '',
-        sender: isMgrMode ? 'admin' : 'user',
+        sender: isMgrMode ? 'manager' : 'user',
         userName,
         userPhone,
         message: msgText,
@@ -3235,7 +3256,7 @@
         document.getElementById('prodWriteModalTitle').textContent = '✏️ 상품 정보 수정';
         document.getElementById('pwCode').value = safeStr(prod.code);
         document.getElementById('pwCode').readOnly = true;
-        document.getElementById('pwCategory').value = safeStr(prod.category || 'HOT 이슈템').trim();
+        document.getElementById('pwCategory').value = normalizeProdCategory(prod.category);
         document.getElementById('pwName').value = safeStr(prod.name);
         document.getElementById('pwSalePrice').value = safeStr(prod.salePrice);
         document.getElementById('pwSummary').value = safeStr(prod.summary);
@@ -3247,7 +3268,7 @@
         document.getElementById('pwVideoUrl2').value = safeStr(prod.videoUrl2);
         document.getElementById('pwVideoUrl3').value = safeStr(prod.videoUrl3);
         document.getElementById('pwRentalSpecs').value = safeStr(prod.rentalSpecs);
-        document.getElementById('pwAccount').value = safeStr(prod.account);
+        document.getElementById('pwAccount').value = safeStr(prod.account || prod.buyUrlOrAccount);
         tempUploadedImages = Array.isArray(prod.uploadedImages) ? [...prod.uploadedImages] : [];
         document.getElementById('btnProdWriteSubmit').textContent = '상품 수정 저장하기';
       } else {
@@ -3404,6 +3425,7 @@
         videoUrl3,
         rentalSpecs,
         account,
+        buyUrlOrAccount: account,
         uploadedImages: [...tempUploadedImages],
         regDate: (existing && existing.regDate) ? existing.regDate : nowIso,
         date: (existing && existing.date) ? existing.date : nowIso.substring(0, 10),
@@ -3424,7 +3446,6 @@
       renderMainView();
       showToast(editingProdCode ? '상품이 수정되었습니다.' : '새 상품이 등록되었습니다.');
 
-      // 시트 셀 용량 제한(50,000자) 이내에서 PC 이미지도 서버 동기화 시도
       const payload = { ...prodObj };
       delete payload._localUpdatedAt;
       if (Array.isArray(payload.uploadedImages) && payload.uploadedImages.length > 0) {
