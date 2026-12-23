@@ -4333,7 +4333,7 @@
         const repliedText = repliedMap[ev.id] || '';
         const timeStr = safeStr(ev.time).slice(0, 16).replace('T', ' ');
         const isChatType = ev.type === '당근톡' || ev.type === '채팅문의';
-        const isProdType = ev.type === '상품댓글' || ev.type === '상품리뷰';
+        const isProdType = ev.type === '상품댓글' || ev.type === '상품리뷰' || ev.type === '렌탈해피콜' || ev.type === '렌탈신청';
         const isBoardType = ev.type === '게시판댓글' || ev.type === '송장문의';
         return `
           <div class="inbox-card ${isUnread ? 'unread' : ''}">
@@ -4353,15 +4353,62 @@
             ${repliedText ? `<div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:8px; padding:6px 10px; font-size:11.5px; color:#166534;">내 답변: ${escapeHtmlSafe(repliedText)}</div>` : ''}
             <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:2px;">
               <button type="button" class="inbox-reply-btn" onclick="replyToInboxItem('${escapeAttrSafe(ev.id)}')">💬 바로 1:1 답변</button>
-              ${ev.targetCode && isChatType ? `<button type="button" onclick="closeAppModal('adminInboxModal'); const p=allProducts.find(x=>x.code==='${escapeAttrSafe(ev.targetCode)}'); if(p){activeChatProd=p; openCarrotChatModal('${escapeAttrSafe(ev.ownerUid)}', true);}" style="border:1px solid #cbd5e1; background:#fff; color:#0f172a; padding:5px 10px; border-radius:6px; font-size:11px; font-weight:700;">채팅방 열기</button>` : ''}
-              ${ev.targetCode && isProdType ? `<button type="button" onclick="closeAppModal('adminInboxModal'); openProductDetail('${escapeAttrSafe(ev.targetCode)}')" style="border:1px solid #cbd5e1; background:#fff; color:#0f172a; padding:5px 10px; border-radius:6px; font-size:11px; font-weight:700;">상품 보기</button>` : ''}
-              ${ev.targetCode && isBoardType ? `<button type="button" onclick="closeAppModal('adminInboxModal'); openBoardDetail('${escapeAttrSafe(ev.targetCode)}')" style="border:1px solid #cbd5e1; background:#fff; color:#0f172a; padding:5px 10px; border-radius:6px; font-size:11px; font-weight:700;">게시글 보기</button>` : ''}
+              ${ev.targetCode && isChatType ? `<button type="button" onclick="openInboxChatRoom('${escapeAttrSafe(ev.id)}')" style="border:1px solid #cbd5e1; background:#fff; color:#0f172a; padding:5px 10px; border-radius:6px; font-size:11px; font-weight:700;">채팅방 열기</button>` : ''}
+              ${(ev.targetCode || ev.targetName) && (isProdType || isChatType) ? `<button type="button" onclick="openInboxProduct('${escapeAttrSafe(ev.id)}')" style="border:1px solid #cbd5e1; background:#fff; color:#0f172a; padding:5px 10px; border-radius:6px; font-size:11px; font-weight:700;">상품 보기</button>` : ''}
+              ${ev.targetCode && isBoardType ? `<button type="button" onclick="openInboxBoardPost('${escapeAttrSafe(ev.id)}')" style="border:1px solid #cbd5e1; background:#fff; color:#0f172a; padding:5px 10px; border-radius:6px; font-size:11px; font-weight:700;">게시글 보기</button>` : ''}
             </div>
           </div>
         `;
       }).join('');
     }
-
+    function findInboxEventById(eventId) {
+      let cached = [];
+      try { cached = JSON.parse(localStorage.getItem('aio_admin_inbox_cache') || '[]'); } catch (e) {}
+      return cached.find(ev => safeStr(ev.id) === safeStr(eventId)) || null;
+    }
+    function findProductForInboxEvent(ev) {
+      if (!ev) return null;
+      const codeKey = safeStr(ev.targetCode).replace(/^PROD_/i, '').trim();
+      let prod = codeKey ? allProducts.find(x => safeStr(x.code).trim() === codeKey) : null;
+      if (!prod && ev.targetName) {
+        const nameKey = safeStr(ev.targetName).trim();
+        prod = allProducts.find(x => safeStr(x.name).trim() === nameKey) || null;
+      }
+      return prod;
+    }
+    function openInboxChatRoom(eventId) {
+      const ev = findInboxEventById(eventId);
+      if (!ev) return showToast('알림 정보를 찾을 수 없습니다.');
+      const prod = findProductForInboxEvent(ev);
+      if (!prod) return showToast('해당 상품을 찾을 수 없습니다.');
+      closeAppModal('adminInboxModal', false, true);
+      activeChatProd = prod;
+      setTimeout(() => {
+        openCarrotChatModal(ev.ownerUid || null, true);
+      }, 30);
+    }
+    function openInboxProduct(eventId) {
+      const ev = findInboxEventById(eventId);
+      if (!ev) return showToast('알림 정보를 찾을 수 없습니다.');
+      const prod = findProductForInboxEvent(ev);
+      if (!prod) return showToast('해당 상품을 찾을 수 없습니다.');
+      closeAppModal('adminInboxModal', false, true);
+      setTimeout(() => {
+        openProductDetail(prod.code);
+      }, 30);
+    }
+    function openInboxBoardPost(eventId) {
+      const ev = findInboxEventById(eventId);
+      if (!ev) return showToast('알림 정보를 찾을 수 없습니다.');
+      const postId = safeStr(ev.targetCode).trim();
+      if (!postId || !allPosts.some(p => safeStr(p.id) === postId)) {
+        return showToast('해당 게시글을 찾을 수 없습니다.');
+      }
+      closeAppModal('adminInboxModal', false, true);
+      setTimeout(() => {
+        openBoardDetail(postId);
+      }, 30);
+    }
     async function replyToInboxItem(eventId) {
       let cached = [];
       try { cached = JSON.parse(localStorage.getItem('aio_admin_inbox_cache') || '[]'); } catch (e) {}
