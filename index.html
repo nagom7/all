@@ -3205,20 +3205,13 @@
       openCarrotChatModal();
     }
 
-    function openCarrotChatModal(targetRoomId = null, forceManager = false) {
+       function openCarrotChatModal(targetRoomId = null, forceManager = false) {
       if (!activeChatProd) return;
       document.getElementById('chatProdTitle').innerText = `[${activeChatProd.code}] ${activeChatProd.name}`;
-                const chatThumbEl = document.getElementById('chatProdThumb');
+      const chatThumbEl = document.getElementById('chatProdThumb');
       if (chatThumbEl) {
         chatThumbEl.src = getThumbUrlSafe(activeChatProd);
         chatThumbEl.style.display = 'block';
-      }
-        if (tUrl) {
-          chatThumb.src = tUrl;
-          chatThumb.style.display = 'inline-block';
-        } else {
-          chatThumb.style.display = 'none';
-        }
       }
       const accEl = document.getElementById('chatAccountInfo');
       if (accEl) {
@@ -3478,18 +3471,10 @@
 
       const nameEl = document.getElementById('rentalProdName');
       if (nameEl) nameEl.innerText = `[${prod.code}] ${prod.name}`;
-              const rentalThumbEl = document.getElementById('rentalProdThumb');
+      const rentalThumbEl = document.getElementById('rentalProdThumb');
       if (rentalThumbEl) {
         rentalThumbEl.src = getThumbUrlSafe(prod);
         rentalThumbEl.style.display = 'block';
-      }
-        const tUrl = getProductThumbUrl(prod);
-        if (tUrl) {
-          rentalThumb.src = tUrl;
-          rentalThumb.style.display = 'inline-block';
-        } else {
-          rentalThumb.style.display = 'none';
-        }
       }
 
       const specTable = document.getElementById('rentalSpecTable');
