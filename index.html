@@ -2450,7 +2450,7 @@
       const category = document.getElementById('pwCategory').value;
       const name = document.getElementById('pwName').value.trim();
       const salePrice = parseInt(document.getElementById('pwSalePrice').value.trim() || '0', 10) || 0;
-            const saleStatus = (document.getElementById('pwSaleStatus')?.value === '판매완료') ? '판매완료' : '판매중';
+       const saleStatus = (document.getElementById('pwSaleStatus')?.value === '판매완료') ? '판매완료' : '판매중';
       const firstMedia = (document.getElementById('pwFirstMedia')?.value === 'video') ? 'video' : 'image';
       const summary = document.getElementById('pwSummary').value.trim();
       const mdPoint = document.getElementById('pwMdPoint').value.trim();
@@ -2478,7 +2478,7 @@
       const nowDate = new Date();
       const regDateStr = `${nowDate.getFullYear()}-${String(nowDate.getMonth()+1).padStart(2,'0')}-${String(nowDate.getDate()).padStart(2,'0')} ${String(nowDate.getHours()).padStart(2,'0')}:${String(nowDate.getMinutes()).padStart(2,'0')}:${String(nowDate.getSeconds()).padStart(2,'0')}`;
       const prodObj = normalizeProductFields({
-        ...(existing || {})
+        ...(existing || {}),
         saleStatus,
         firstMedia,
         createdTimestamp: (existing && existing.createdTimestamp) ? existing.createdTimestamp : Date.now(),
