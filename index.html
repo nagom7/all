@@ -4000,7 +4000,7 @@
     }
     function mergeBoardComments(serverList, localList) {
       const map = new Map();
-      [...(serverList || []), ...(localList || [])].forEach(item => {
+      [...(localList || []), ...(serverList || [])].forEach(item => {
         const norm = normalizeCommentItem(item);
         const key = `${norm.author}|${norm.rawText}`;
         if (!map.has(key)) map.set(key, norm);
