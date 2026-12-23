@@ -1242,22 +1242,46 @@
     /* ========================================================
        [보안 1] 우클릭, 드래그, 개발자 도구 및 소스보기 완벽 차단
     ======================================================== */
-    document.addEventListener('contextmenu', e => e.preventDefault());
-    document.addEventListener('selectstart', e => {
-      const tag = e.target && e.target.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-      e.preventDefault();
-    });
-    document.addEventListener('dragstart', e => e.preventDefault());
-    document.addEventListener('keydown', e => {
-      const k = e.keyCode || e.which;
-      if (k === 123) { e.preventDefault(); return false; }
-      if ((e.ctrlKey || e.metaKey) && (k === 85 || k === 117)) { e.preventDefault(); return false; }
-      if ((e.ctrlKey || e.metaKey) && (k === 83 || k === 115)) { e.preventDefault(); return false; }
-      if ((e.ctrlKey || e.metaKey) && (k === 80 || k === 112)) { e.preventDefault(); return false; }
-      if (e.ctrlKey && e.shiftKey && (k === 73 || k === 74 || k === 67 || k === 75 || k === 69)) { e.preventDefault(); return false; }
-      if (e.metaKey && e.altKey && (k === 73 || k === 74 || k === 67 || k === 85)) { e.preventDefault(); return false; }
-    });
+    (function initContentProtection() {
+      const blockEvent = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        return false;
+      };
+      document.documentElement.oncontextmenu = () => false;
+      window.addEventListener('contextmenu', blockEvent, { capture: true });
+      document.addEventListener('contextmenu', blockEvent, { capture: true });
+      document.addEventListener('dragstart', blockEvent, { capture: true });
+      document.addEventListener('selectstart', (e) => {
+        const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (e.target && e.target.isContentEditable)) {
+          return true;
+        }
+        return blockEvent(e);
+      }, { capture: true });
+
+      const blockKey = (e) => {
+        const code = e.code || '';
+        const kc = e.keyCode || e.which || 0;
+        const key = (e.key || '').toLowerCase();
+        const isF12 = (code === 'F12' || kc === 123 || key === 'f12');
+        const isViewSource = (e.ctrlKey || e.metaKey) && (code === 'KeyU' || kc === 85 || key === 'u');
+        const isSaveOrPrint = (e.ctrlKey || e.metaKey) && (
+          code === 'KeyS' || kc === 83 || key === 's' ||
+          code === 'KeyP' || kc === 80 || key === 'p'
+        );
+        const isDevTools = ((e.ctrlKey && e.shiftKey) || (e.metaKey && e.altKey)) && (
+          code === 'KeyI' || kc === 73 || key === 'i' ||
+          code === 'KeyJ' || kc === 74 || key === 'j' ||
+          code === 'KeyC' || kc === 67 || key === 'c'
+        );
+        if (isF12 || isViewSource || isSaveOrPrint || isDevTools) {
+          return blockEvent(e);
+        }
+      };
+      window.addEventListener('keydown', blockKey, { capture: true });
+      document.addEventListener('keydown', blockKey, { capture: true });
+    })();
 
     const GAS_URL = "https://script.google.com/macros/s/AKfycbyWhn0EmJ_ugPDB0SbL5eEk_R5Nk8C4bp27Go_hQd1fhnkcSzfn-Xu-FZAaEWCzW5pU/exec";
     const SITE_CANONICAL_URL = "https://nagom7.github.io/all/";
