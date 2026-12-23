@@ -225,6 +225,24 @@
     .badge-tag.tag-imminent { background: #ea580c; }
     .badge-tag.tag-global { background: #0284c7; }
     .badge-tag.tag-normal { background: #2563eb; }
+     .badge-tag.tag-onsale { background: #16a34a; }
+    .badge-tag.tag-soldout { background: #334155; }
+    .status-pill { font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 999px; display: inline-flex; align-items: center; }
+    .status-pill.onsale { background: #dcfce7; color: #15803d; }
+    .status-pill.soldout { background: #e2e8f0; color: #334155; }
+    .card-thumb-wrap.is-soldout img { opacity: 0.68; filter: grayscale(25%); }
+    .card-video-play-overlay {
+      position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+      background: rgba(15, 23, 42, 0.28); color: #fff; z-index: 1; pointer-events: none;
+    }
+    .card-video-play-circle {
+      width: 48px; height: 48px; border-radius: 50%; background: rgba(220, 38, 38, 0.92); color: #fff;
+      display: flex; align-items: center; justify-content: center; font-size: 18px; box-shadow: 0 4px 12px rgba(0,0,0,0.35);
+    }
+    .card-video-poster {
+      position: absolute; inset: 0; background: linear-gradient(135deg, #0f172a, #1e293b); color: #f8fafc;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; font-size: 12.5px; font-weight: 800;
+    }
     .card-body { padding: 13px; display: flex; flex-direction: column; flex: 1; }
     .sub-meta-row {
       display: flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 5px; flex-wrap: wrap;
@@ -246,12 +264,15 @@
     .final-price.is-text { font-size: 14.5px; font-weight: 800; color: #475569; }
     .rental-suffix { font-size: 11.5px; font-weight: 700; color: #7c3aed; margin-left: 2px; }
     .card-actions { display: flex; gap: 6px; margin-top: 10px; }
-    .btn-buy-chat {
-      flex: 1.4; background: var(--carrot-gold); color: var(--carrot-text); font-size: 12.5px; font-weight: 900; height: 42px; border-radius: 8px; display: flex; align-items: center; justify-content: center; gap: 4px; transition: filter 0.2s;
+     .btn-buy-chat {
+      flex: 1.4; background: var(--carrot-gold); color: var(--carrot-text); font-size: 13px; font-weight: 900; min-height: 46px; height: auto; padding: 10px 8px; border-radius: 8px; display: flex; align-items: center; justify-content: center; gap: 4px; transition: filter 0.2s;
     }
     .btn-buy-chat:hover { filter: brightness(0.95); }
     .btn-detail {
-      flex: 1; background: #f1f5f9; color: #334155; font-size: 12.5px; font-weight: 700; height: 42px; border-radius: 8px; display: flex; align-items: center; justify-content: center;
+      flex: 1; background: #f1f5f9; color: #334155; font-size: 12.5px; font-weight: 700; min-height: 46px; height: auto; padding: 10px 8px; border-radius: 8px; display: flex; align-items: center; justify-content: center;
+    }
+    #pmodal-action-btn {
+      flex: none !important; min-height: 58px !important; height: auto !important; padding: 14px 16px !important; font-size: 15.5px !important;
     }
     
     /* 하단 커뮤니티 4대 게시판 */
@@ -346,6 +367,9 @@
     }
     .review-bubble.admin-reply {
       background: #eff6ff; border: 1px solid #93c5fd; border-left: 3.5px solid #2563eb;
+    }
+        .review-bubble.is-reply {
+      margin-left: 16px; border-left: 3.5px solid #2563eb; background: #eff6ff;
     }
     .review-author-row {
       display: flex; align-items: center; justify-content: space-between; margin-bottom: 3px; font-size: 11px; font-weight: 700; color: #475569; gap: 6px; flex-wrap: wrap;
@@ -517,8 +541,8 @@
       .hub-card { height: auto; min-height: 220px; }
       
       .final-price.is-text { font-size: 12.5px; }
-      .card-actions { flex-direction: column; gap: 6px; }
-      .btn-buy-chat, .btn-detail { width: 100%; height: 42px; font-size: 13px; font-weight: 800; }
+      .card-actions { flex-direction: column; gap: 7px; }
+      .btn-buy-chat, .btn-detail { width: 100%; flex: none; min-height: 48px; height: auto; padding: 12px 10px; font-size: 13.5px; font-weight: 800; }
     }
   </style>
 </head>
@@ -772,9 +796,12 @@
           <h3 style="font-size:18px; font-weight:800; margin:6px 0;" id="pmodal-name"></h3>
           <p style="font-size:14px; color:#475569; line-height:1.65; white-space:pre-line;" id="pmodal-summary"></p>
           
-          <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px 12px; margin:12px 0; display:flex; justify-content:space-between; align-items:baseline;">
+          <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px 12px; margin:12px 0; display:flex; justify-content:space-between; align-items:center; gap:8px;">
             <span style="font-size:12.5px; color:#64748b;">특가/혜택가</span>
-            <span style="font-size:20px; font-weight:900; color:#dc2626;" id="pmodal-price"></span>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span id="pmodal-status"></span>
+              <span style="font-size:20px; font-weight:900; color:#dc2626;" id="pmodal-price"></span>
+            </div>
           </div>
           
           <!-- 좋아요 / 조회수 바 -->
@@ -841,7 +868,7 @@
           </div>
           
           <div style="display:flex; flex-direction:column; gap:8px; margin-top:14px;">
-            <button class="btn-buy-chat" id="pmodal-action-btn" style="height:50px; font-size:15px;" onclick="openCarrotChatFromDetail()">
+            <button class="btn-buy-chat" id="pmodal-action-btn" style="min-height:58px; height:auto; padding:14px 16px; font-size:15.5px; flex:none;" onclick="openCarrotChatFromDetail()">
               💬 1:1 당근톡 바로구매 / 가격제안
             </button>
           </div>
@@ -856,9 +883,10 @@
   <div class="modal-overlay" id="carrotChatModal">
     <div class="modal-card" style="background:#0f172a; border-color:#334155;">
       <div class="modal-header" style="background:#1e293b; border-color:#334155;">
-        <div style="display:flex; align-items:center; gap:6px;">
-          <span style="background:#f59e0b; color:#000; font-size:10px; font-weight:900; padding:2px 6px; border-radius:4px;">1:1 당근톡</span>
-          <span class="modal-title" style="color:#fff;" id="chatProdTitle">1:1 실시간 대화창</span>
+        <div style="display:flex; align-items:center; gap:7px; min-width:0; flex:1; padding-right:8px;">
+          <span style="background:#f59e0b; color:#000; font-size:10px; font-weight:900; padding:2px 6px; border-radius:4px; flex-shrink:0;">1:1 당근톡</span>
+          <img id="chatProdThumb" src="" alt="" style="display:none; width:30px; height:30px; border-radius:6px; object-fit:cover; border:1px solid #475569; flex-shrink:0;" referrerpolicy="no-referrer" onerror="this.style.display='none'" />
+          <span class="modal-title" style="color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" id="chatProdTitle">1:1 실시간 대화창</span>
         </div>
         <button class="modal-close" style="color:#94a3b8;" onclick="closeAppModal('carrotChatModal')">✕</button>
       </div>
@@ -911,7 +939,10 @@
         </div>
       </div>
       <div class="modal-body">
-        <h3 id="rentalProdName" style="font-size:15px; font-weight:800; margin-bottom:8px;"></h3>
+        <div style="display:flex; align-items:center; gap:8px; margin-bottom:8px;">
+          <img id="rentalProdThumb" src="" alt="" style="display:none; width:36px; height:36px; border-radius:8px; object-fit:cover; border:1px solid #e9d5ff; flex-shrink:0;" referrerpolicy="no-referrer" onerror="this.style.display='none'" />
+          <h3 id="rentalProdName" style="font-size:15px; font-weight:800; margin:0; line-height:1.35;"></h3>
+        </div>
         <table style="width:100%; font-size:12px; border-collapse:collapse; margin-bottom:12px; background:#faf5ff; border:1px solid #e9d5ff; border-radius:8px;" id="rentalSpecTable"></table>
         
         <div class="stats-action-bar" style="margin-bottom:10px;">
@@ -1108,9 +1139,25 @@
             <label style="font-size:11.5px; font-weight:700; color:#334155;">상품명 *</label>
             <input type="text" id="pwName" placeholder="상품명을 입력하세요" style="width:100%; height:36px; border:1px solid #cbd5e1; border-radius:6px; padding:0 8px; font-size:12.5px; margin-top:3px;" />
           </div>
+          <div style="display:grid; grid-template-columns:1.3fr 1fr; gap:8px;">
+            <div>
+              <label style="font-size:11.5px; font-weight:700; color:#334155;">특가/혜택가 (숫자만, 0이면 가격협의)</label>
+              <input type="number" id="pwSalePrice" placeholder="예: 39000" style="width:100%; height:36px; border:1px solid #cbd5e1; border-radius:6px; padding:0 8px; font-size:12.5px; margin-top:3px;" />
+            </div>
+            <div>
+              <label style="font-size:11.5px; font-weight:700; color:#334155;">판매 상태</label>
+              <select id="pwSaleStatus" style="width:100%; height:36px; border:1px solid #cbd5e1; border-radius:6px; padding:0 8px; font-size:12.5px; margin-top:3px; background:#fff; font-weight:700;">
+                <option value="판매중">🟢 판매중</option>
+                <option value="판매완료">⚫ 판매완료</option>
+              </select>
+            </div>
+          </div>
           <div>
-            <label style="font-size:11.5px; font-weight:700; color:#334155;">특가/혜택가 (숫자만 입력, 미입력·0이면 '가격협의/문의')</label>
-            <input type="number" id="pwSalePrice" placeholder="예: 39000" style="width:100%; height:36px; border:1px solid #cbd5e1; border-radius:6px; padding:0 8px; font-size:12.5px; margin-top:3px;" />
+            <label style="font-size:11.5px; font-weight:700; color:#334155;">첫 화면 대표 미디어 (이미지와 영상이 함께 있을 때)</label>
+            <select id="pwFirstMedia" style="width:100%; height:36px; border:1px solid #cbd5e1; border-radius:6px; padding:0 8px; font-size:12.5px; margin-top:3px; background:#fff; font-weight:700;">
+              <option value="image">🖼️ 이미지 첫화면 우선</option>
+              <option value="video">🎬 영상 첫화면 우선</option>
+            </select>
           </div>
           <div>
             <label style="font-size:11.5px; font-weight:700; color:#334155;">상품 설명 / 요약</label>
@@ -1196,6 +1243,12 @@
        [보안 1] 우클릭, 드래그, 개발자 도구 및 소스보기 완벽 차단
     ======================================================== */
     document.addEventListener('contextmenu', e => e.preventDefault());
+    document.addEventListener('selectstart', e => {
+      const tag = e.target && e.target.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      e.preventDefault();
+    });
+    document.addEventListener('dragstart', e => e.preventDefault());
     document.addEventListener('keydown', e => {
       const k = e.keyCode || e.which;
       if (k === 123) { e.preventDefault(); return false; }
@@ -1496,6 +1549,9 @@
         mdPoint: safeStr(p.mdPoint),
         pros: safeStr(p.pros),
         notice: safeStr(p.notice),
+        saleStatus: (safeStr(p.saleStatus || p.status).trim() === '판매완료' || p.soldOut === true) ? '판매완료' : '판매중',
+        firstMedia: safeStr(p.firstMedia).trim() === 'video' ? 'video' : (safeStr(p.firstMedia).trim() === 'image' ? 'image' : ''),
+        createdTimestamp: Number(p.createdTimestamp || 0),
         uploadedImages: Array.isArray(p.uploadedImages) ? p.uploadedImages : []
       };
     }
@@ -1520,19 +1576,20 @@
 
     function getItemTimestamp(item) {
       if (!item) return 0;
+      let maxTs = Number(item.createdTimestamp || 0);
       const candidates = [item.regDate, item.createdAt, item.date, item.updatedAt];
       for (const d of candidates) {
         if (!d) continue;
         const parsed = Date.parse(safeStr(d).trim().replace(/\./g, '-').replace(' ', 'T'));
-        if (!isNaN(parsed)) return parsed;
+        if (!isNaN(parsed)) maxTs = Math.max(maxTs, parsed);
       }
       const idStr = safeStr(item.code || item.id);
       const m = idStr.match(/(\d{10,13})/);
       if (m) {
         const num = Number(m[1]);
-        return m[1].length <= 10 ? num * 1000 : num;
+        maxTs = Math.max(maxTs, m[1].length <= 10 ? num * 1000 : num);
       }
-      return Number(item.createdTimestamp || 0);
+      return maxTs;
     }
 
     function sortByNewestFirst(a, b) {
@@ -1775,7 +1832,24 @@
       if (globalSyncTimer) clearInterval(globalSyncTimer);
       globalSyncTimer = setInterval(() => {
         if (!document.hidden) fetchFreshData();
-      }, 15000);
+      }, 5000);
+      try {
+        if ('BroadcastChannel' in window) {
+          const syncCh = new BroadcastChannel('aio_market_sync');
+          syncCh.onmessage = (ev) => {
+            if (ev && ev.data && ev.data.type === 'products_updated') {
+              loadCacheFirst();
+              fetchFreshData();
+            }
+          };
+          window._aioSyncChannel = syncCh;
+        }
+      } catch (e) {}
+      window.addEventListener('storage', (ev) => {
+        if (ev.key === 'aio_market_prods' || ev.key === 'aio_local_products_override') {
+          loadCacheFirst();
+        }
+      });
 
       if (custReplyPollTimer) clearInterval(custReplyPollTimer);
       custReplyPollTimer = setInterval(() => {
@@ -1899,6 +1973,13 @@
     function resetCategoryLimit(catName) {
       categoryDisplayLimits[catName] = 8;
       renderMainView();
+      const secs = document.querySelectorAll('[data-cat-sec]');
+      for (const el of secs) {
+        if (el.getAttribute('data-cat-sec') === catName) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          break;
+        }
+      }
     }
 
     function buildMidPromoRowHTML() {
@@ -1959,6 +2040,7 @@
             const hasMore = prods.length > limit;
             const isExpanded = limit > 8;
             const sec = document.createElement('section');
+            sec.setAttribute('data-cat-sec', c.name);
             sec.innerHTML = `
               <div class="sec-header">
                 <div class="sec-title">${c.icon} ${c.name} <span style="font-size:12px; color:#64748b; font-weight:normal;">(${prods.length}개)</span></div>
@@ -2004,7 +2086,8 @@
         const header = document.createElement('div');
         header.className = 'sec-header';
         header.innerHTML = `
-          <div class="sec-title">📂 ${currentCategory} (총 ${filtered.length}개)</div>
+        header.setAttribute('data-cat-sec', currentCategory);
+                  <div class="sec-title">📂 ${currentCategory} (총 ${filtered.length}개)</div>
           <div class="sec-controls">
             <div class="sort-btn-group">
               <button class="btn-sort ${currentSort==='latest'?'active':''}" onclick="setSort('latest')">최신순</button>
@@ -2023,13 +2106,6 @@
           displayList.forEach(p => grid.appendChild(createProductCard(p)));
         }
         main.appendChild(grid);
-
-        if (currentCategory === '렌탈공구') {
-          const promoWrap = document.createElement('div');
-          promoWrap.innerHTML = buildMidPromoRowHTML();
-          main.appendChild(promoWrap);
-        }
-
         if (hasMore || isExpanded) {
           const bottomBar = document.createElement('div');
           bottomBar.className = 'sec-bottom-actions';
@@ -2039,17 +2115,72 @@
           `;
           main.appendChild(bottomBar);
         }
+        if (currentCategory === '렌탈공구') {
+          const promoWrap = document.createElement('div');
+          promoWrap.innerHTML = buildMidPromoRowHTML();
+          main.appendChild(promoWrap);
+        }
       }
     }
 
+     function getProductMediaLists(p) {
+      const pcImgs = Array.isArray(p && p.uploadedImages) ? p.uploadedImages.filter(Boolean) : [];
+      const urlImgs = safeStr(p && p.mediaUrls).split(',').map(s => s.trim()).filter(Boolean);
+      const imgs = [...pcImgs, ...urlImgs];
+      const videos = Array.from(new Set([
+        p && p.videoUrl,
+        p && p.videoUrl2,
+        p && p.videoUrl3,
+        ...(Array.isArray(p && p.videoUrls) ? p.videoUrls : [])
+      ].map(s => safeStr(s).trim()).filter(Boolean))).slice(0, 3);
+      const preferVideo = (p && p.firstMedia === 'video')
+        ? (videos.length > 0)
+        : (imgs.length === 0 && videos.length > 0);
+      return { imgs, videos, preferVideo };
+    }
+    function getProductThumbUrl(p) {
+      if (!p) return '';
+      const { imgs, videos, preferVideo } = getProductMediaLists(p);
+      if (preferVideo && videos.length > 0) {
+        const ytId = extractYouTubeId(videos[0]);
+        if (ytId) return `https://img.youtube.com/vi/${ytId}/hqdefault.jpg`;
+      }
+      if (imgs.length > 0) return imgs[0];
+      if (videos.length > 0) {
+        const ytId = extractYouTubeId(videos[0]);
+        if (ytId) return `https://img.youtube.com/vi/${ytId}/hqdefault.jpg`;
+      }
+      return '';
+    }
     function createProductCard(p) {
       const card = document.createElement('div');
       card.className = 'prod-card';
-      const pcImgs = Array.isArray(p.uploadedImages) ? p.uploadedImages.filter(Boolean) : [];
-      const urlImgs = safeStr(p.mediaUrls).split(',').map(s => s.trim()).filter(Boolean);
-      const imgs = [...pcImgs, ...urlImgs];
-      const firstImg = imgs.length > 0 ? imgs[0] : 'https://placehold.co/400x500?text=No+Image';
-
+      const { imgs, videos, preferVideo } = getProductMediaLists(p);
+      const isSoldOut = p.saleStatus === '판매완료';
+      let thumbHtml = '';
+      if (preferVideo && videos.length > 0) {
+        const firstVideo = videos[0];
+        const ytId = extractYouTubeId(firstVideo);
+        if (ytId) {
+          thumbHtml = `
+            <img src="https://img.youtube.com/vi/${ytId}/hqdefault.jpg" alt="${escapeAttrSafe(p.name)}" loading="lazy" referrerpolicy="no-referrer" />
+            <div class="card-video-play-overlay"><div class="card-video-play-circle">▶</div></div>
+          `;
+        } else if (/\.(mp4|webm|mov)(\?|$)/i.test(firstVideo)) {
+          thumbHtml = `
+            <video src="${escapeAttrSafe(firstVideo)}#t=0.5" muted playsinline preload="metadata" style="position:absolute; top:0; left:0; width:100%; height:100%; object-fit:cover;"></video>
+            <div class="card-video-play-overlay"><div class="card-video-play-circle">▶</div></div>
+          `;
+        } else {
+          thumbHtml = `
+            <div class="card-video-poster"><div class="card-video-play-circle">▶</div><span>영상 보기</span></div>
+          `;
+        }
+      } else if (imgs.length > 0) {
+        thumbHtml = `<img src="${escapeAttrSafe(imgs[0])}" alt="${escapeAttrSafe(p.name)}" loading="lazy" referrerpolicy="no-referrer" />`;
+      } else {
+        thumbHtml = `<img src="https://placehold.co/400x500?text=No+Image" alt="${escapeAttrSafe(p.name)}" loading="lazy" />`;
+      }
       let tagHtml = '';
       if (isHotCategory(p)) tagHtml = `<span class="badge-tag tag-hot">HOT</span>`;
       else if (isGlobalCategory(p)) tagHtml = `<span class="badge-tag tag-global">해외직구</span>`;
@@ -2057,13 +2188,12 @@
       else if (p.category === '미개봉.중고') tagHtml = `<span class="badge-tag tag-used">중고</span>`;
       else if (p.category === '임박상품') tagHtml = `<span class="badge-tag tag-imminent">마감임박</span>`;
       else tagHtml = `<span class="badge-tag tag-normal">${escapeHtmlSafe(p.category)}</span>`;
-
+      tagHtml += isSoldOut
+        ? `<span class="badge-tag tag-soldout">판매완료</span>`
+        : `<span class="badge-tag tag-onsale">판매중</span>`;
       let chipsHtml = '';
-      if (p.videoUrl || (Array.isArray(p.videoUrls) && p.videoUrls.length > 0)) {
-        chipsHtml += `<span class="chip-badge chip-video">▶ 영상</span>`;
-      }
+      if (videos.length > 0) chipsHtml += `<span class="chip-badge chip-video">▶ 영상</span>`;
       if (imgs.length > 1) chipsHtml += `<span class="chip-badge chip-cardnews">📑 카드뉴스</span>`;
-
       const isRental = p.category === '렌탈공구';
       const hasNumericPrice = p.salePrice && Number(p.salePrice) > 0;
       const priceDisplay = hasNumericPrice ? `${formatNumber(p.salePrice)}원` : '가격협의 / 문의';
@@ -2072,12 +2202,11 @@
       const adminEditBtn = isAdminUnlocked
         ? `<button class="card-admin-edit-btn" onclick="event.stopPropagation(); openAdminProductModal('${escapeAttrSafe(p.code)}')">✏️ 수정</button>`
         : '';
-
       card.innerHTML = `
-        <div class="card-thumb-wrap" onclick="openProductDetail('${escapeAttrSafe(p.code)}')">
+        <div class="card-thumb-wrap ${isSoldOut ? 'is-soldout' : ''}" onclick="openProductDetail('${escapeAttrSafe(p.code)}')">
           <div class="card-badges">${tagHtml}</div>
           ${adminEditBtn}
-          <img src="${escapeAttrSafe(firstImg)}" alt="${escapeAttrSafe(p.name)}" loading="lazy" referrerpolicy="no-referrer" />
+          ${thumbHtml}
         </div>
         <div class="card-body">
           <div class="sub-meta-row">
@@ -2092,8 +2221,11 @@
           <div class="prod-summary-txt">${escapeHtmlSafe(p.summary || '')}</div>
           <div class="prod-price-area">
             <div class="final-price-row">
-              <span class="final-price ${!hasNumericPrice ? 'is-text' : ''}">${priceDisplay}</span>
-              ${isRental && hasNumericPrice ? `<span class="rental-suffix">/월</span>` : ''}
+              <div>
+                <span class="final-price ${!hasNumericPrice ? 'is-text' : ''}">${priceDisplay}</span>
+                ${isRental && hasNumericPrice ? `<span class="rental-suffix">/월</span>` : ''}
+              </div>
+              <span class="status-pill ${isSoldOut ? 'soldout' : 'onsale'}">${isSoldOut ? '판매완료' : '판매중'}</span>
             </div>
           </div>
           <div class="card-actions">
@@ -2106,7 +2238,7 @@
         </div>
       `;
       return card;
-    }
+    }ㅊ
 
     function selectCategory(catName) {
       currentCategory = catName;
@@ -2255,6 +2387,8 @@
       const specsInp = document.getElementById('pwRentalSpecs');
       const accInp = document.getElementById('pwAccount');
       const fileInp = document.getElementById('pwImageFiles');
+            const statusSel = document.getElementById('pwSaleStatus');
+      const firstMediaSel = document.getElementById('pwFirstMedia');
       if (fileInp) fileInp.value = '';
 
       if (code) {
@@ -2278,6 +2412,11 @@
         videoInp3.value = prod.videoUrl3 || vList[2] || '';
         specsInp.value = prod.rentalSpecs || '';
         accInp.value = prod.buyUrlOrAccount || '';
+                if (statusSel) statusSel.value = prod.saleStatus === '판매완료' ? '판매완료' : '판매중';
+        if (firstMediaSel) {
+          const { imgs, videos } = getProductMediaLists(prod);
+          firstMediaSel.value = prod.firstMedia || (imgs.length === 0 && videos.length > 0 ? 'video' : 'image');
+        }
         pwUploadedImages = Array.isArray(prod.uploadedImages) ? [...prod.uploadedImages] : [];
       } else {
         document.getElementById('prodWriteModalTitle').innerText = '👑 관리자 새 상품 등록';
@@ -2297,6 +2436,8 @@
         videoInp3.value = '';
         specsInp.value = '';
         accInp.value = '';
+                if (statusSel) statusSel.value = '판매중';
+        if (firstMediaSel) firstMediaSel.value = 'image';
         pwUploadedImages = [];
       }
       renderPwImagePreviews();
@@ -2309,6 +2450,8 @@
       const category = document.getElementById('pwCategory').value;
       const name = document.getElementById('pwName').value.trim();
       const salePrice = parseInt(document.getElementById('pwSalePrice').value.trim() || '0', 10) || 0;
+            const saleStatus = (document.getElementById('pwSaleStatus')?.value === '판매완료') ? '판매완료' : '판매중';
+      const firstMedia = (document.getElementById('pwFirstMedia')?.value === 'video') ? 'video' : 'image';
       const summary = document.getElementById('pwSummary').value.trim();
       const mdPoint = document.getElementById('pwMdPoint').value.trim();
       const pros = document.getElementById('pwPros').value.trim();
@@ -2335,7 +2478,10 @@
       const nowDate = new Date();
       const regDateStr = `${nowDate.getFullYear()}-${String(nowDate.getMonth()+1).padStart(2,'0')}-${String(nowDate.getDate()).padStart(2,'0')} ${String(nowDate.getHours()).padStart(2,'0')}:${String(nowDate.getMinutes()).padStart(2,'0')}:${String(nowDate.getSeconds()).padStart(2,'0')}`;
       const prodObj = normalizeProductFields({
-        ...(existing || {}),
+        ...(existing || {})
+        saleStatus,
+        firstMedia,
+        createdTimestamp: (existing && existing.createdTimestamp) ? existing.createdTimestamp : Date.now(),
         code,
         category,
         name,
@@ -2375,6 +2521,13 @@
         action: editingProdCode ? 'update_product' : 'add_product',
         ...prodObj
       });
+            try {
+        if (window._aioSyncChannel) window._aioSyncChannel.postMessage({ type: 'products_updated' });
+      } catch (e) {}
+      if (currentCategory !== '전체보기' && currentCategory !== prodObj.category) {
+        selectCategory(prodObj.category);
+      }
+      setTimeout(() => fetchFreshData(), 1200);
     }
 
     /* ========================================================
@@ -2485,13 +2638,72 @@
     /* ========================================================
        상품 상세 실시간 문의/후기 댓글
     ======================================================== */
+    function parseReplyContent(rawText) {
+      let s = safeStr(rawText);
+      let parentId = '';
+      const m = s.match(/^\[REPLY:([^\]]+)\]\s*([\s\S]*)$/);
+      if (m) {
+        parentId = m[1];
+        s = m[2];
+      }
+      return { parentId, text: s };
+    }
+    function parseReplyMeta(rawText) {
+      const parsed = parseSecretContent(rawText);
+      let text = parsed.text;
+      let parentId = '';
+      const rm = safeStr(text).match(/^\[REPLY:([^\]]+)\]\s*([\s\S]*)$/);
+      if (rm) {
+        parentId = rm[1].trim();
+        text = rm[2];
+      }
+      return {
+        isSecret: parsed.isSecret,
+        ownerUid: parsed.ownerUid,
+        pinHash: parsed.pinHash,
+        parentId,
+        text
+      };
+    }
+    function groupItemsByThread(items) {
+      const list = Array.isArray(items) ? items : [];
+      const idSet = new Set(list.map(x => safeStr(x.id)).filter(Boolean));
+      const childrenMap = new Map();
+      const roots = [];
+      list.forEach(item => {
+        const pid = safeStr(item.parentId);
+        if (pid && idSet.has(pid) && pid !== safeStr(item.id)) {
+          if (!childrenMap.has(pid)) childrenMap.set(pid, []);
+          childrenMap.get(pid).push(item);
+        } else {
+          roots.push(item);
+        }
+      });
+      const ordered = [];
+      const visited = new Set();
+      function walk(node, depth) {
+        const nid = safeStr(node.id);
+        if (nid && visited.has(nid)) return;
+        if (nid) visited.add(nid);
+        ordered.push({ item: node, depth });
+        const kids = childrenMap.get(nid) || [];
+        kids.forEach(k => walk(k, Math.min(depth + 1, 3)));
+      }
+      roots.forEach(r => walk(r, 0));
+      list.forEach(x => {
+        const xid = safeStr(x.id);
+        if (!xid || !visited.has(xid)) ordered.push({ item: x, depth: 0 });
+      });
+      return ordered;
+    }
     function normalizeReviewItem(r) {
       const rawText = safeStr(r.rawContent || r.content || r.text || r.message);
-      const parsed = parseSecretContent(rawText);
+      const parsed = parseReplyMeta(rawText);
       const isSecret = Boolean(r.isSecret || parsed.isSecret);
       const authorUid = safeStr(r.authorUid || parsed.ownerUid);
       const pinHash = safeStr(r.pinHash || parsed.pinHash);
-      const cleanText = parsed.isSecret ? parsed.text : rawText;
+      const parentId = safeStr(r.parentId || parsed.parentId);
+      const cleanText = parsed.text;
       const authorStr = safeStr(r.author || '구매고객');
       return {
         id: safeStr(r.id || r.cmtId || ('rev_' + hashPin4(authorStr + '|' + rawText))),
@@ -2502,37 +2714,44 @@
         authorUid,
         ownerUid: authorUid,
         pinHash,
+        parentId,
         isAdmin: Boolean(r.isAdmin || r.isManager || (authorStr && (authorStr.includes('관리자') || authorStr.includes('직영팀') || authorStr.includes('담당자')))),
         date: safeStr(r.date || r.time)
       };
     }
-
     function mergeReviews(localList, serverList) {
       const normalizedServer = (serverList || []).map(normalizeReviewItem).filter(r => r.content || r.rawContent);
       const serverKeys = new Set(normalizedServer.map(r => `${r.author}|${r.content}`));
       const pendingLocal = (localList || []).map(normalizeReviewItem).filter(r => (r.content || r.rawContent) && !serverKeys.has(`${r.author}|${r.content}`));
       return [...normalizedServer, ...pendingLocal];
     }
-
-    function setProdReviewReplyTarget(author, uid) {
+    function setProdReviewReplyTarget(author, uid, parentId = '', isSecret = false, pinHash = '') {
       if (!isAdminUnlocked) return;
-      prodReviewReplyTarget = { author: author || '고객', uid: uid || '' };
+      prodReviewReplyTarget = {
+        author: author || '고객',
+        uid: uid || '',
+        parentId: safeStr(parentId),
+        isSecret: Boolean(isSecret),
+        pinHash: safeStr(pinHash)
+      };
       if (!isAdminReviewMode) toggleAdminReviewMode();
+      const secChk = document.getElementById('prodReviewIsSecret');
+      const secPinInp = document.getElementById('prodReviewSecretPin');
+      if (secChk) secChk.checked = Boolean(isSecret);
+      if (secPinInp) { secPinInp.value = ''; secPinInp.style.display = 'none'; }
       const bar = document.getElementById('prodReviewReplyTargetBar');
       const txt = document.getElementById('prodReviewReplyTargetText');
       if (bar && txt) {
-        txt.innerText = `💬 [${prodReviewReplyTarget.author}] 님에게 1:1 답변 작성 중`;
+        txt.innerText = `↳ [${prodReviewReplyTarget.author}] 님 질문 아래에 1:1 답변 작성 중`;
         bar.style.display = 'flex';
       }
       document.getElementById('prodReviewContent')?.focus();
     }
-
     function clearProdReviewReplyTarget() {
       prodReviewReplyTarget = null;
       const bar = document.getElementById('prodReviewReplyTargetBar');
       if (bar) bar.style.display = 'none';
     }
-
     function renderProductReviewsDOM(reviews) {
       const container = document.getElementById('prodReviewList');
       const countEl = document.getElementById('prodReviewCount');
@@ -2543,20 +2762,23 @@
         return;
       }
       container.innerHTML = '';
-      reviews.forEach(r => {
+      const threaded = groupItemsByThread(reviews);
+      threaded.forEach(({ item: r, depth }) => {
         const canView = canViewSecret(r);
         const displayAuthor = (r.isSecret && !canView) ? maskAuthorName(r.author) : r.author;
         const bodyHtml = (!r.isSecret || canView)
           ? `<div style="font-size:12.5px; color:#1e293b; white-space:pre-line;">${r.isSecret ? '🔒 ' : ''}${escapeHtmlSafe(r.content)}</div>`
           : `<div style="font-size:12px; color:#64748b;">🔒 비밀댓글입니다. (관리자 및 작성자만 열람 가능) <button type="button" class="btn-unlock-secret" onclick="promptUnlockSecret('${escapeAttrSafe(r.id)}', '${escapeAttrSafe(r.pinHash)}', 'prod')">비밀번호 확인</button></div>`;
         const replyBtnHtml = (isAdminUnlocked && !r.isAdmin)
-          ? `<button type="button" class="btn-inline-reply" onclick="setProdReviewReplyTarget('${escapeAttrSafe(r.author)}', '${escapeAttrSafe(r.authorUid)}')">💬 1:1 답변</button>`
+          ? `<button type="button" class="btn-inline-reply" onclick="setProdReviewReplyTarget('${escapeAttrSafe(r.author)}', '${escapeAttrSafe(r.authorUid)}', '${escapeAttrSafe(r.id)}', ${r.isSecret ? 'true' : 'false'}, '${escapeAttrSafe(r.pinHash)}')">💬 1:1 답변</button>`
           : '';
         const item = document.createElement('div');
-        item.className = `review-bubble ${r.isAdmin ? 'admin-reply' : ''}`;
+        item.className = `review-bubble ${r.isAdmin ? 'admin-reply' : ''} ${depth > 0 ? 'is-reply' : ''}`;
+        if (depth > 0) item.style.marginLeft = `${depth * 18}px`;
         item.innerHTML = `
           <div class="review-author-row">
             <span>
+              ${depth > 0 ? '<span style="color:#64748b; font-weight:800; margin-right:3px;">↳</span>' : ''}
               ${escapeHtmlSafe(displayAuthor)}
               ${r.isSecret ? '<span style="font-size:10px; color:#d97706; margin-left:3px;">🔒비밀글</span>' : ''}
               ${r.isAdmin ? '<span class="review-admin-tag">👑 관리자답변</span>' : ''}
@@ -2572,7 +2794,6 @@
       });
       container.scrollTop = container.scrollHeight;
     }
-
     async function loadProductReviews(code, isPoll = false) {
       const key = `aio_prod_reviews_${code}`;
       const localList = JSON.parse(localStorage.getItem(key) || '[]').map(normalizeReviewItem);
@@ -2601,7 +2822,6 @@
         }
       } catch (e) {}
     }
-
     function toggleAdminReviewMode() {
       if (!isAdminUnlocked) return;
       isAdminReviewMode = !isAdminReviewMode;
@@ -2616,7 +2836,6 @@
         clearProdReviewReplyTarget();
       }
     }
-
     async function submitProductReview() {
       if (!activeChatProd) return;
       const code = activeChatProd.code;
@@ -2626,23 +2845,23 @@
       const secPinInp = document.getElementById('prodReviewSecretPin');
       const author = authorInp.value.trim() || (isAdminReviewMode ? "인포마켓 직영팀" : "구매고객");
       let content = contentInp.value.trim();
-      const isSecret = Boolean(secChk && secChk.checked);
+      const targetReply = (isAdminUnlocked && isAdminReviewMode && prodReviewReplyTarget) ? prodReviewReplyTarget : null;
+      const isSecret = Boolean((secChk && secChk.checked) || (targetReply && targetReply.isSecret));
       const pinRaw = secPinInp ? secPinInp.value.trim() : '';
-
       if (!content) { alert("댓글 내용을 입력해주세요."); return; }
-      if (isSecret && !(isAdminUnlocked && isAdminReviewMode && prodReviewReplyTarget) && (!pinRaw || pinRaw.length !== 4)) {
+      if (isSecret && !targetReply && (!pinRaw || pinRaw.length !== 4)) {
         alert("비밀댓글 설정 시 4자리 PIN 번호를 입력해 주세요.");
         if (secPinInp) secPinInp.focus();
         return;
       }
-      if (isAdminUnlocked && isAdminReviewMode && prodReviewReplyTarget && !content.startsWith('@')) {
-        content = `@${prodReviewReplyTarget.author} ${content}`;
+      if (targetReply && !content.startsWith('@')) {
+        content = `@${targetReply.author} ${content}`;
       }
-      const ownerUid = (isAdminUnlocked && isAdminReviewMode && prodReviewReplyTarget && prodReviewReplyTarget.uid)
-        ? prodReviewReplyTarget.uid
-        : myChatUserId;
-      const pinHash = isSecret ? (pinRaw ? hashPin4(pinRaw) : '') : '';
-      const encodedText = isSecret ? `[SEC:${ownerUid}:${pinHash}] ${content}` : content;
+      const ownerUid = (targetReply && targetReply.uid) ? targetReply.uid : myChatUserId;
+      const pinHash = isSecret ? (pinRaw ? hashPin4(pinRaw) : (targetReply ? targetReply.pinHash : '')) : '';
+      const parentId = targetReply ? safeStr(targetReply.parentId) : '';
+      let encodedText = parentId ? `[REPLY:${parentId}] ${content}` : content;
+      if (isSecret) encodedText = `[SEC:${ownerUid}:${pinHash}] ${encodedText}`;
       const key = `aio_prod_reviews_${code}`;
       const reviews = JSON.parse(localStorage.getItem(key) || '[]');
       const newReview = {
@@ -2655,6 +2874,7 @@
         authorUid: ownerUid,
         ownerUid,
         pinHash,
+        parentId,
         isAdmin: Boolean(isAdminUnlocked && isAdminReviewMode),
         date: new Date().toLocaleDateString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })
       };
@@ -2667,7 +2887,6 @@
       clearProdReviewReplyTarget();
       renderProductReviewsDOM(reviews.map(normalizeReviewItem));
       showToast(isSecret ? "🔒 비밀댓글이 등록되었습니다!" : "댓글이 등록되었습니다!");
-
       await postToGAS({
         action: 'add_comment',
         id: newReview.id,
@@ -2675,9 +2894,9 @@
         author,
         content: encodedText,
         text: encodedText,
+        parentId,
         isManager: Boolean(isAdminUnlocked && isAdminReviewMode)
       });
-
       if (!(isAdminUnlocked && isAdminReviewMode)) {
         pushAdminInboxEvent({
           type: '상품댓글',
@@ -2686,6 +2905,8 @@
           targetName: activeChatProd.name,
           text: content,
           ownerUid: myChatUserId,
+          commentId: newReview.id,
+          pinHash,
           isSecret
         });
       }
@@ -2698,6 +2919,18 @@
       return safeStr(url).includes('/shorts/');
     }
 
+    function getThumbUrlSafe(prod) {
+      if (!prod) return 'https://placehold.co/120x120?text=No+Image';
+      const pcImgs = Array.isArray(prod.uploadedImages) ? prod.uploadedImages.filter(Boolean) : [];
+      const urlImgs = safeStr(prod.mediaUrls).split(',').map(s => s.trim()).filter(Boolean);
+      const imgs = [...pcImgs, ...urlImgs];
+      if (imgs.length > 0) return imgs[0];
+      const vUrl = [prod.videoUrl, prod.videoUrl2, prod.videoUrl3, ...(Array.isArray(prod.videoUrls) ? prod.videoUrls : [])]
+        .map(s => safeStr(s).trim()).find(Boolean) || '';
+      const ytId = extractYouTubeId(vUrl);
+      if (ytId) return `https://img.youtube.com/vi/${ytId}/hqdefault.jpg`;
+      return 'https://placehold.co/120x120?text=VIDEO';
+    }
     function openProductDetail(code) {
       const prod = allProducts.find(p => safeStr(p.code) === safeStr(code));
       if (!prod) return;
@@ -2705,27 +2938,34 @@
       let views = parseInt(localStorage.getItem(`all_views_${prod.code}`) || '0', 10);
       views++;
       localStorage.setItem(`all_views_${prod.code}`, String(views));
-
       document.getElementById('pmodal-title').innerText = `[${prod.category}] 상품 상세안내`;
       document.getElementById('pmodal-name').innerText = prod.name;
-
+      const videoCandidates = Array.from(new Set([
+        prod.videoUrl,
+        prod.videoUrl2,
+        prod.videoUrl3,
+        ...(Array.isArray(prod.videoUrls) ? prod.videoUrls : [])
+      ].map(s => safeStr(s).trim()).filter(Boolean))).slice(0, 3);
+      const urlImgs = safeStr(prod.mediaUrls).split(',').map(s => s.trim()).filter(Boolean);
+      const pcImgs = Array.isArray(prod.uploadedImages) ? prod.uploadedImages.filter(Boolean) : [];
+      const imgs = [...pcImgs, ...urlImgs].slice(0, 20);
       const metaEl = document.getElementById('pmodal-meta');
       if (metaEl) {
-        const pcImgs = Array.isArray(prod.uploadedImages) ? prod.uploadedImages.filter(Boolean) : [];
-        const urlImgs = safeStr(prod.mediaUrls).split(',').map(s => s.trim()).filter(Boolean);
-        const totalImgs = pcImgs.length + urlImgs.length;
-        const hasVid = Boolean(prod.videoUrl || (Array.isArray(prod.videoUrls) && prod.videoUrls.length > 0));
         metaEl.innerHTML = `
           <span>[${escapeHtmlSafe(prod.code)}]</span>
           <span>· ${escapeHtmlSafe(prod.category)}</span>
-          ${hasVid ? '<span class="chip-badge chip-video">▶ 영상</span>' : ''}
-          ${totalImgs > 1 ? '<span class="chip-badge chip-cardnews">📑 카드뉴스</span>' : ''}
+          ${videoCandidates.length > 0 ? '<span class="chip-badge chip-video">▶ 영상</span>' : ''}
+          ${imgs.length > 1 ? '<span class="chip-badge chip-cardnews">📑 카드뉴스</span>' : ''}
         `;
       }
-
+      const statusEl = document.getElementById('pmodal-status');
+      const isSoldOut = safeStr(prod.saleStatus) === '판매완료';
+      if (statusEl) {
+        statusEl.innerText = isSoldOut ? '판매완료' : '판매중';
+        statusEl.className = `status-pill ${isSoldOut ? 'soldout' : 'onsale'}`;
+      }
       const summaryEl = document.getElementById('pmodal-summary');
       summaryEl.innerText = prod.summary || '상세 설명이 준비 중입니다.';
-
       let extraBox = document.getElementById('pmodal-md-extra');
       if (!extraBox && summaryEl && summaryEl.parentNode) {
         extraBox = document.createElement('div');
@@ -2746,12 +2986,10 @@
           extraBox.innerHTML = '';
         }
       }
-
       const priceTxt = (prod.salePrice && Number(prod.salePrice) > 0) ? `${formatNumber(prod.salePrice)}원 ${prod.category==='렌탈공구'?'/월':''}` : '가격협의 / 문의';
       document.getElementById('pmodal-price').innerText = priceTxt;
       document.getElementById('detailLikeCount').innerText = getPostLikes(prod);
       document.getElementById('detailViewCount').innerText = getPostViews(prod);
-
       const actBtn = document.getElementById('pmodal-action-btn');
       if (actBtn) {
         if (prod.category === '렌탈공구') {
@@ -2766,7 +3004,6 @@
           actBtn.onclick = (e) => { e.preventDefault(); openCarrotChatFromDetail(); };
         }
       }
-
       clearProdReviewReplyTarget();
       loadProductProsCons(prod.code);
       loadProductReviews(prod.code, false);
@@ -2776,25 +3013,16 @@
           loadProductReviews(activeChatProd.code, true);
         }
       }, 4500);
-
-      const videoCandidates = Array.from(new Set([
-        prod.videoUrl,
-        prod.videoUrl2,
-        prod.videoUrl3,
-        ...(Array.isArray(prod.videoUrls) ? prod.videoUrls : [])
-      ].map(s => safeStr(s).trim()).filter(Boolean))).slice(0, 3);
-      const urlImgs = safeStr(prod.mediaUrls).split(',').map(s => s.trim()).filter(Boolean);
-      const pcImgs = Array.isArray(prod.uploadedImages) ? prod.uploadedImages.filter(Boolean) : [];
-      const imgs = [...pcImgs, ...urlImgs].slice(0, 20);
-
-      currentSlideItems = [];
-      videoCandidates.forEach(vUrl => {
+      const videoSlides = videoCandidates.map(vUrl => {
         const ytId = extractYouTubeId(vUrl);
         const shortsFlag = isYouTubeShorts(vUrl);
-        if (ytId) currentSlideItems.push({ type: 'video', src: ytId, isShorts: shortsFlag });
-        else currentSlideItems.push({ type: 'embed', src: vUrl, isShorts: shortsFlag });
+        return ytId
+          ? { type: 'video', src: ytId, isShorts: shortsFlag }
+          : { type: 'embed', src: vUrl, isShorts: shortsFlag };
       });
-      imgs.forEach(url => currentSlideItems.push({ type: 'img', src: url }));
+      const imgSlides = imgs.map(url => ({ type: 'img', src: url }));
+      const preferVideoFirst = (safeStr(prod.firstMedia) === 'video') || (imgSlides.length === 0 && videoSlides.length > 0);
+      currentSlideItems = preferVideoFirst ? [...videoSlides, ...imgSlides] : [...imgSlides, ...videoSlides];
       if (currentSlideItems.length === 0) currentSlideItems.push({ type: 'img', src: 'https://placehold.co/400x500?text=No+Image' });
       renderSlider();
       openAppModal('productDetailModal');
@@ -2980,6 +3208,18 @@
     function openCarrotChatModal(targetRoomId = null, forceManager = false) {
       if (!activeChatProd) return;
       document.getElementById('chatProdTitle').innerText = `[${activeChatProd.code}] ${activeChatProd.name}`;
+                const chatThumbEl = document.getElementById('chatProdThumb');
+      if (chatThumbEl) {
+        chatThumbEl.src = getThumbUrlSafe(activeChatProd);
+        chatThumbEl.style.display = 'block';
+      }
+        if (tUrl) {
+          chatThumb.src = tUrl;
+          chatThumb.style.display = 'inline-block';
+        } else {
+          chatThumb.style.display = 'none';
+        }
+      }
       const accEl = document.getElementById('chatAccountInfo');
       if (accEl) {
         accEl.innerText = activeChatProd.buyUrlOrAccount || '시티은행 428-08009-262-01 (경제분석전문가그룹)';
@@ -3238,6 +3478,19 @@
 
       const nameEl = document.getElementById('rentalProdName');
       if (nameEl) nameEl.innerText = `[${prod.code}] ${prod.name}`;
+              const rentalThumbEl = document.getElementById('rentalProdThumb');
+      if (rentalThumbEl) {
+        rentalThumbEl.src = getThumbUrlSafe(prod);
+        rentalThumbEl.style.display = 'block';
+      }
+        const tUrl = getProductThumbUrl(prod);
+        if (tUrl) {
+          rentalThumb.src = tUrl;
+          rentalThumb.style.display = 'inline-block';
+        } else {
+          rentalThumb.style.display = 'none';
+        }
+      }
 
       const specTable = document.getElementById('rentalSpecTable');
       if (specTable) {
@@ -3715,12 +3968,13 @@
       if (item.ownerUid && item.ownerUid === myChatUserId) return true;
       try {
         const unlocked = JSON.parse(localStorage.getItem('aio_unlocked_secrets') || '[]');
-        return unlocked.includes(safeStr(item.id));
+        if (unlocked.includes(safeStr(item.id))) return true;
+        if (item.parentId && unlocked.includes(safeStr(item.parentId))) return true;
+        return false;
       } catch (e) {
         return false;
       }
     }
-
     function promptUnlockSecret(itemId, expectedPinHash, contextType) {
       const pin = prompt('비밀글 비밀번호 4자리를 입력하세요.');
       if (pin === null) return;
@@ -3743,10 +3997,9 @@
         loadSharedBoardComments(currentBoardPostId, false);
       }
     }
-
     function normalizeCommentItem(c) {
       const rawText = safeStr(c.text || c.content);
-      const parsed = parseSecretContent(rawText);
+      const parsed = parseReplyMeta(rawText);
       return {
         id: safeStr(c.id || c.commentId || ('CMT_' + (c.date || '') + '_' + (c.author || ''))),
         postId: safeStr(c.postId || currentBoardPostId),
@@ -3757,11 +4010,10 @@
         ownerUid: parsed.ownerUid,
         pinHash: parsed.pinHash,
         date: safeStr(c.date),
-        parentId: safeStr(c.parentId),
+        parentId: safeStr(c.parentId || parsed.parentId),
         isManager: Boolean(c.isManager || c.isAdmin)
       };
     }
-
     function mergeBoardComments(serverList, localList) {
       const map = new Map();
       [...(serverList || []), ...(localList || [])].forEach(item => {
@@ -3771,7 +4023,6 @@
       });
       return Array.from(map.values());
     }
-
     function setBoardCommentReplyTarget(id, author, isSecret, pinHash) {
       boardCommentReplyTarget = { id: safeStr(id), author, isSecret: Boolean(isSecret), pinHash: pinHash || '' };
       const bar = document.getElementById('boardCommentReplyTargetBar');
@@ -3786,13 +4037,11 @@
       }
       document.getElementById('cmtContent')?.focus();
     }
-
     function clearBoardCommentReplyTarget() {
       boardCommentReplyTarget = null;
       const bar = document.getElementById('boardCommentReplyTargetBar');
       if (bar) bar.style.display = 'none';
     }
-
     async function loadSharedBoardComments(postId, isPoll) {
       if (!postId) return;
       let localComments = [];
@@ -3803,7 +4052,6 @@
         if (countEl) countEl.innerText = String(initMerged.length);
         renderCommentListDOM(initMerged, postId);
       }
-
       let serverComments = [];
       try {
         const res = await fetch(`${GAS_URL}?action=get_comments&postId=${encodeURIComponent(postId)}&_t=${Date.now()}`);
@@ -3812,7 +4060,6 @@
           serverComments = json.comments.filter(c => !safeStr(c.content || c.text).startsWith('[INBOX_B64]'));
         }
       } catch (e) {}
-
       const merged = mergeBoardComments(serverComments, localComments);
       const countEl = document.getElementById('commentCount');
       if (countEl) countEl.innerText = String(merged.length);
@@ -3820,7 +4067,6 @@
         renderCommentListDOM(merged, postId);
       }
     }
-
     function renderCommentListDOM(comments, postId) {
       const listEl = document.getElementById('commentList');
       if (!listEl) return;
@@ -3828,23 +4074,24 @@
         listEl.innerHTML = `<div style="font-size:12px; color:#94a3b8; text-align:center; padding:14px 0;">아직 댓글이 없습니다. 첫 댓글을 남겨보세요!</div>`;
         return;
       }
-      listEl.innerHTML = comments.map(c => {
+      const threaded = groupItemsByThread(comments);
+      listEl.innerHTML = threaded.map(({ item: c, depth }) => {
         const viewable = canViewSecret(c);
         const isMgr = c.isManager || c.author === '관리자' || c.author === '전담매니저' || c.author === '인포마켓 직영팀';
         const displayAuthor = isMgr ? c.author : (isAdminUnlocked ? c.author : maskAuthorName(c.author));
         const bodyHtml = viewable
           ? `<div style="font-size:12.5px; color:#1e293b; line-height:1.45; white-space:pre-wrap;">${c.isSecret ? '<span style="color:#d97706; font-weight:700; margin-right:4px;">🔒[비밀댓글]</span>' : ''}${escapeHtmlSafe(c.text)}</div>`
           : `<div style="display:flex; align-items:center; justify-content:space-between; gap:8px; background:#f8fafc; padding:6px 8px; border-radius:6px; font-size:11.5px; color:#64748b;">
-               <span>🔒 비밀댓글입니다.</span>
+               <span>🔒 비밀댓글입니다. (작성자·관리자만 열람 가능)</span>
                <button type="button" class="btn-unlock-secret" onclick="promptUnlockSecret('${escapeAttrSafe(c.id)}','${escapeAttrSafe(c.pinHash)}','board')">비밀번호 확인</button>
              </div>`;
         const adminReplyBtn = (isAdminUnlocked && !isMgr)
-          ? `<button type="button" class="btn-inline-reply" onclick="directReplyToBoardComment('${escapeAttrSafe(postId)}','${escapeAttrSafe(c.author)}','${escapeAttrSafe(c.ownerUid)}',${c.isSecret ? 'true' : 'false'})">💬 1:1 답변</button>`
+          ? `<button type="button" class="btn-inline-reply" onclick="directReplyToBoardComment('${escapeAttrSafe(postId)}','${escapeAttrSafe(c.author)}','${escapeAttrSafe(c.ownerUid)}',${c.isSecret ? 'true' : 'false'},'${escapeAttrSafe(c.id)}','${escapeAttrSafe(c.pinHash)}')">💬 1:1 답변</button>`
           : '';
         return `
-          <div class="review-bubble ${isMgr ? 'admin-reply' : ''}" style="${c.parentId ? 'margin-left:16px;' : ''}">
+          <div class="review-bubble ${isMgr ? 'admin-reply' : ''} ${depth > 0 ? 'is-reply' : ''}" style="${depth > 0 ? 'margin-left:' + (depth * 18) + 'px;' : ''}">
             <div class="review-author-row">
-              <span>${escapeHtmlSafe(displayAuthor)} ${isMgr ? '<span class="review-admin-tag">👑 관리자</span>' : ''}</span>
+              <span>${depth > 0 ? '<span style="color:#64748b; font-weight:800; margin-right:3px;">↳</span>' : ''}${escapeHtmlSafe(displayAuthor)} ${isMgr ? '<span class="review-admin-tag">👑 관리자</span>' : ''}</span>
               <span style="display:flex; align-items:center; gap:5px;">
                 <span style="font-size:10px; color:#94a3b8;">${escapeHtmlSafe(c.date)}</span>
                 <button type="button" onclick="setBoardCommentReplyTarget('${escapeAttrSafe(c.id)}','${escapeAttrSafe(c.author)}',${c.isSecret ? 'true' : 'false'},'${escapeAttrSafe(c.pinHash)}')" style="background:none; color:#2563eb; font-size:10.5px; font-weight:700;">답글</button>
@@ -3856,8 +4103,7 @@
         `;
       }).join('');
     }
-
-    async function directReplyToBoardComment(postId, targetAuthor, targetOwnerUid, isSecret) {
+    async function directReplyToBoardComment(postId, targetAuthor, targetOwnerUid, isSecret, commentId = '', pinHash = '') {
       if (!isAdminUnlocked) return;
       const reply = prompt(`${targetAuthor}님께 보낼 1:1 답변을 입력하세요:`);
       if (!reply || !reply.trim()) return;
@@ -3869,11 +4115,12 @@
         targetCode: postId,
         targetName: post ? post.title : '게시글',
         ownerUid: targetOwnerUid,
+        commentId: safeStr(commentId),
+        pinHash: safeStr(pinHash),
         isSecret: Boolean(isSecret)
       }, reply.trim());
       loadSharedBoardComments(postId, false);
     }
-
     async function submitBoardComment() {
       if (!currentBoardPostId) return;
       const authorEl = document.getElementById('cmtAuthor');
@@ -3882,42 +4129,41 @@
       const pinEl = document.getElementById('cmtSecretPin');
       const author = (authorEl && authorEl.value.trim()) || (isAdminUnlocked ? '인포마켓 직영팀' : '');
       const content = contentEl ? contentEl.value.trim() : '';
-      const isSecret = Boolean(secChk && secChk.checked);
+      const targetReply = boardCommentReplyTarget;
+      const isSecret = Boolean((secChk && secChk.checked) || (targetReply && targetReply.isSecret));
       const pin = pinEl ? pinEl.value.trim() : '';
-
       if (!author) return showToast('작성자 성함을 입력해주세요.');
       if (!content) return showToast('댓글 내용을 입력해주세요.');
-      if (isSecret && !/^\d{4}$/.test(pin)) return showToast('비밀글 비밀번호 숫자 4자리를 입력해주세요.');
-
-      let finalContent = boardCommentReplyTarget
-        ? `@${maskAuthorName(boardCommentReplyTarget.author)} ${content}`
-        : content;
-      if (isSecret) {
-        finalContent = `[SEC:${myChatUserId}:${hashPin4(pin)}] ${finalContent}`;
+      if (isSecret && !(isAdminUnlocked && targetReply) && !/^\d{4}$/.test(pin)) {
+        return showToast('비밀글 비밀번호 숫자 4자리를 입력해주세요.');
       }
-
+      const parentId = targetReply ? safeStr(targetReply.id) : '';
+      const ownerUid = (isAdminUnlocked && targetReply && targetReply.ownerUid) ? targetReply.ownerUid : myChatUserId;
+      const pinHash = isSecret ? (pin ? hashPin4(pin) : (targetReply ? safeStr(targetReply.pinHash) : '')) : '';
+      let finalContent = targetReply
+        ? `@${maskAuthorName(targetReply.author)} ${content}`
+        : content;
+      if (parentId) finalContent = `[REPLY:${parentId}] ${finalContent}`;
+      if (isSecret) finalContent = `[SEC:${ownerUid}:${pinHash}] ${finalContent}`;
       const newCmt = {
         id: 'CMT_' + Date.now(),
         postId: currentBoardPostId,
         author,
         content: finalContent,
         date: new Date().toISOString().slice(0, 16).replace('T', ' '),
-        parentId: boardCommentReplyTarget ? boardCommentReplyTarget.id : '',
+        parentId,
         isManager: Boolean(isAdminUnlocked)
       };
-
       let localComments = [];
       try { localComments = JSON.parse(localStorage.getItem('cmt_' + currentBoardPostId) || '[]'); } catch (e) {}
       localComments.push(newCmt);
       localStorage.setItem('cmt_' + currentBoardPostId, JSON.stringify(localComments));
-
       if (contentEl) contentEl.value = '';
       if (secChk) secChk.checked = false;
       if (pinEl) { pinEl.value = ''; pinEl.style.display = 'none'; }
       clearBoardCommentReplyTarget();
       showToast('댓글이 등록되었습니다.');
       loadSharedBoardComments(currentBoardPostId, false);
-
       await postToGAS({
         action: 'add_comment',
         id: newCmt.id,
@@ -3928,7 +4174,6 @@
         parentId: newCmt.parentId,
         isManager: Boolean(isAdminUnlocked)
       });
-
       if (!isAdminUnlocked) {
         const post = allPosts.find(p => safeStr(p.id) === safeStr(currentBoardPostId));
         await pushAdminInboxEvent({
@@ -3938,6 +4183,8 @@
           targetName: post ? post.title : '게시글',
           text: content,
           ownerUid: myChatUserId,
+          commentId: newCmt.id,
+          pinHash,
           isSecret
         });
       }
@@ -3956,6 +4203,8 @@
     async function pushAdminInboxEvent(evt) {
       const payloadObj = {
         id: 'INB_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        commentId: evt.commentId || '',
+        pinHash: evt.pinHash || '',
         type: evt.type || '고객알림',
         sender: evt.sender || evt.author || '고객',
         phone: evt.phone || '',
@@ -4165,28 +4414,7 @@
           userName: '인포마켓 담당자',
           message: replyText
         }));
-      } else if ((item.type === '상품댓글' || item.type === '상품리뷰') && item.targetCode) {
-        reqs.push(postToGAS({
-          action: 'add_comment',
-          postId: 'PROD_' + item.targetCode,
-          author: '인포마켓 직영팀',
-          content: (item.isSecret && item.ownerUid) ? `[SEC:${item.ownerUid}:0000] [관리자답변] ${replyText}` : `[관리자답변] ${replyText}`,
-          isManager: true,
-          date: nowStr
-        }));
-      } else if ((item.type === '게시판댓글' || item.type === '송장문의') && item.targetCode) {
-        const contentStr = (item.isSecret && item.ownerUid)
-          ? `[SEC:${item.ownerUid}:0000] [관리자답변] ${replyText}`
-          : `[관리자답변] ${replyText}`;
-        reqs.push(postToGAS({
-          action: 'add_comment',
-          postId: item.targetCode,
-          author: '관리자',
-          content: contentStr,
-          isManager: true,
-          date: nowStr
-        }));
-      }
+  
 
       await Promise.all(reqs);
 
@@ -4380,9 +4608,39 @@
     function copyMarketLink() {
       copyTextSafe(getDeepLinkUrl({}), '마켓 링크가 복사되었습니다.');
     }
+    async function shareViaKakaoOrNative(title, text, url) {
+      const fullText = `${text}\n${url}`;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(fullText).catch(() => {});
+        }
+      } catch (e) {}
+      if (navigator.share) {
+        try {
+          await navigator.share({ title, text, url });
+          return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+        }
+      }
+      const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+      if (isMobile) {
+        copyTextSafe(fullText, '카카오톡 앱을 엽니다. 채팅창에 바로 붙여넣기 해주세요!');
+        setTimeout(() => { window.location.href = 'kakaotalk://'; }, 250);
+      } else {
+        copyTextSafe(fullText, '카카오톡을 실행합니다. 채팅창에 붙여넣기(Ctrl+V) 해주세요!');
+        try {
+          const iframe = document.createElement('iframe');
+          iframe.style.display = 'none';
+          iframe.src = 'kakaotalk://';
+          document.body.appendChild(iframe);
+          setTimeout(() => { try { document.body.removeChild(iframe); } catch (e) {} }, 1200);
+        } catch (e) {}
+      }
+    }
     function shareMarketKakao() {
       const url = getDeepLinkUrl({});
-      copyTextSafe(`[올인원 인포마켓] 직영 특가 & 렌탈 공식몰\n${url}`, '링크가 복사되었습니다. 카카오톡에 붙여넣기 해주세요!');
+      shareViaKakaoOrNative('올인원 인포마켓', '[올인원 인포마켓] 직영 특가 & 렌탈 공식몰', url);
     }
     function shareMarketBand() {
       const url = encodeURIComponent(getDeepLinkUrl({}));
@@ -4411,7 +4669,7 @@
     function shareCurrentProductKakao() {
       if (!activeChatProd) return;
       const url = getDeepLinkUrl({ prod: activeChatProd.code });
-      copyTextSafe(`[올인원 인포마켓] ${activeChatProd.name}\n${url}`, '상품 링크가 복사되었습니다. 카카오톡에 붙여넣기 해주세요!');
+      shareViaKakaoOrNative(activeChatProd.name, `[올인원 인포마켓] ${activeChatProd.name}`, url);
     }
     function shareCurrentProductBand() {
       if (!activeChatProd) return;
