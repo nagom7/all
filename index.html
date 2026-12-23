@@ -2085,9 +2085,9 @@
 
         const header = document.createElement('div');
         header.className = 'sec-header';
-        header.innerHTML = `
         header.setAttribute('data-cat-sec', currentCategory);
-                  <div class="sec-title">📂 ${currentCategory} (총 ${filtered.length}개)</div>
+        header.innerHTML = `
+          <div class="sec-title">📂 ${currentCategory} (총 ${filtered.length}개)</div>
           <div class="sec-controls">
             <div class="sort-btn-group">
               <button class="btn-sort ${currentSort==='latest'?'active':''}" onclick="setSort('latest')">최신순</button>
@@ -2238,8 +2238,7 @@
         </div>
       `;
       return card;
-    }ㅊ
-
+    }
     function selectCategory(catName) {
       currentCategory = catName;
       document.querySelectorAll('.cat-tab').forEach(btn => {
@@ -4389,9 +4388,25 @@
       }
 
       if ((item.type === '당근톡' || item.type === '채팅문의') && item.targetCode) {
+        const mgrMsgId = 'mgr_' + Date.now();
+        const chatKey = `chat_${item.targetCode}`;
+        try {
+          const chatList = JSON.parse(localStorage.getItem(chatKey) || '[]');
+          chatList.push({
+            id: mgrMsgId,
+            userId: item.ownerUid || myChatUserId,
+            sender: 'manager',
+            name: '인포마켓 담당자',
+            text: replyText,
+            time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+            isSecret: false,
+            pin: ''
+          });
+          localStorage.setItem(chatKey, JSON.stringify(chatList));
+        } catch (e) {}
         reqs.push(postToGAS({
           action: 'send_chat',
-          msgId: 'mgr_' + Date.now(),
+          msgId: mgrMsgId,
           userId: item.ownerUid || '',
           prodCode: item.targetCode,
           prodName: item.targetName || '',
@@ -4399,8 +4414,77 @@
           userName: '인포마켓 담당자',
           message: replyText
         }));
-  
-
+      }
+      if ((item.type === '상품댓글' || item.type === '상품리뷰') && item.targetCode) {
+        const revId = 'rev_' + Date.now();
+        const prefixReply = item.commentId ? `[REPLY:${item.commentId}] ` : '';
+        const bodyText = `@${item.sender || '고객'} ${replyText}`;
+        let encoded = `${prefixReply}${bodyText}`;
+        if (item.isSecret) {
+          encoded = `[SEC:${item.ownerUid || ''}:${item.pinHash || ''}] ${encoded}`;
+        }
+        const key = `aio_prod_reviews_${item.targetCode}`;
+        try {
+          const list = JSON.parse(localStorage.getItem(key) || '[]');
+          list.push({
+            id: revId,
+            author: '인포마켓 직영팀',
+            content: bodyText,
+            rawContent: encoded,
+            text: encoded,
+            isSecret: Boolean(item.isSecret),
+            authorUid: item.ownerUid || '',
+            ownerUid: item.ownerUid || '',
+            pinHash: item.pinHash || '',
+            parentId: item.commentId || '',
+            isAdmin: true,
+            date: new Date().toLocaleDateString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+          });
+          localStorage.setItem(key, JSON.stringify(list));
+        } catch (e) {}
+        reqs.push(postToGAS({
+          action: 'add_comment',
+          id: revId,
+          postId: 'PROD_' + item.targetCode,
+          author: '인포마켓 직영팀',
+          content: encoded,
+          text: encoded,
+          parentId: item.commentId || '',
+          isManager: true
+        }));
+      }
+      if ((item.type === '게시판댓글' || item.type === '송장문의') && item.targetCode) {
+        const cmtId = 'CMT_' + Date.now();
+        const prefixReply = item.commentId ? `[REPLY:${item.commentId}] ` : '';
+        const bodyText = `@${maskAuthorName(item.sender || '고객')} ${replyText}`;
+        let encoded = `${prefixReply}${bodyText}`;
+        if (item.isSecret) {
+          encoded = `[SEC:${item.ownerUid || ''}:${item.pinHash || ''}] ${encoded}`;
+        }
+        try {
+          const localComments = JSON.parse(localStorage.getItem('cmt_' + item.targetCode) || '[]');
+          localComments.push({
+            id: cmtId,
+            postId: item.targetCode,
+            author: '인포마켓 직영팀',
+            content: encoded,
+            date: nowStr,
+            parentId: item.commentId || '',
+            isManager: true
+          });
+          localStorage.setItem('cmt_' + item.targetCode, JSON.stringify(localComments));
+        } catch (e) {}
+        reqs.push(postToGAS({
+          action: 'add_comment',
+          id: cmtId,
+          postId: item.targetCode,
+          author: '인포마켓 직영팀',
+          content: encoded,
+          text: encoded,
+          parentId: item.commentId || '',
+          isManager: true
+        }));
+      }
       await Promise.all(reqs);
 
       try {
